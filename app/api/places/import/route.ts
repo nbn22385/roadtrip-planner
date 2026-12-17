@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { places } from "@/db/schema";
 import { normalizePlaceType } from "@/lib/normalize-place";
@@ -51,17 +52,17 @@ export async function POST(request: NextRequest) {
       await db.insert(places).values(batch).onConflictDoUpdate({
         target: places.guid,
         set: {
-          name: batch[0].name,
-          category: batch[0].category,
-          normalizedType: batch[0].normalizedType,
-          latitude: batch[0].latitude,
-          longitude: batch[0].longitude,
-          country: batch[0].country,
-          verifiedAt: batch[0].verifiedAt,
-          amenities: batch[0].amenities,
-          openStatus: batch[0].openStatus,
-          sourcePayload: batch[0].sourcePayload,
-          sourceUpdatedAt: batch[0].sourceUpdatedAt,
+          name: sql`excluded.name`,
+          category: sql`excluded.category`,
+          normalizedType: sql`excluded.normalized_type`,
+          latitude: sql`excluded.latitude`,
+          longitude: sql`excluded.longitude`,
+          country: sql`excluded.country`,
+          verifiedAt: sql`excluded.verified_at`,
+          amenities: sql`excluded.amenities`,
+          openStatus: sql`excluded.open_status`,
+          sourcePayload: sql`excluded.source_payload`,
+          sourceUpdatedAt: sql`excluded.source_updated_at`,
         },
       });
       imported += batch.length;
