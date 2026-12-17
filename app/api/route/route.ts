@@ -99,17 +99,19 @@ export async function POST(request: NextRequest) {
     const maxSeconds = parsed.data.maxDriveMinutes * 60;
     const dayCount = Math.max(1, Math.ceil(route.duration / maxSeconds));
     const days = Array.from({ length: dayCount }, (_, index) => {
-      const fromRatio = index / dayCount;
-      const toRatio = (index + 1) / dayCount;
+      const elapsedBefore = index * maxSeconds;
+      const elapsedAfter = Math.min((index + 1) * maxSeconds, route.duration);
+      const fromRatio = elapsedBefore / route.duration;
+      const toRatio = elapsedAfter / route.duration;
       const startPoint = pointAtDistance(points, route.distance * fromRatio);
       const endPoint = pointAtDistance(points, route.distance * toRatio);
-      const durationSeconds = route.duration / dayCount;
+      const durationSeconds = elapsedAfter - elapsedBefore;
       return {
         dayNumber: index + 1,
         start: { longitude: startPoint[0], latitude: startPoint[1] },
         end: { longitude: endPoint[0], latitude: endPoint[1] },
         driveMinutes: Math.round(durationSeconds / 60),
-        distanceMiles: Math.round((route.distance / dayCount) / 1609.344),
+        distanceMiles: Math.round((route.distance * (toRatio - fromRatio)) / 1609.344),
         isFinalDay: index === dayCount - 1,
       };
     });
