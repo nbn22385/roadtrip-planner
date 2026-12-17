@@ -91,8 +91,13 @@ export default function HomePage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ days: routeResult.days, preferences, radiusMiles: 45 }),
         });
-        const suggestionData = await suggestionResponse.json() as { days?: Array<{ dayNumber: number; candidates: OvernightCandidate[] }>; error?: string; collection?: { collectedAreas: number; cachedAreas: number; skippedAreas: number; requests: number; warning: string | null } };
-        if (!suggestionResponse.ok) throw new Error(suggestionData.error ?? "Could not load overnight suggestions.");
+        const suggestionData = await suggestionResponse.json() as { days?: Array<{ dayNumber: number; candidates: OvernightCandidate[] }>; error?: string; detail?: string; collection?: { collectedAreas: number; cachedAreas: number; skippedAreas: number; requests: number; warning: string | null } };
+        if (!suggestionResponse.ok) {
+          const message = suggestionData.detail
+            ? `${suggestionData.error ?? "Could not load overnight suggestions."} (${suggestionData.detail})`
+            : suggestionData.error ?? "Could not load overnight suggestions.";
+          throw new Error(message);
+        }
         setCandidates(Object.fromEntries((suggestionData.days ?? []).map((day) => [day.dayNumber, day.candidates])));
         const collection = suggestionData.collection;
         if (collection) {
