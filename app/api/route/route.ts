@@ -13,8 +13,9 @@ const locationSchema = z.object({
 const schema = z.object({
   start: locationSchema,
   destination: locationSchema,
+  minDriveMinutes: z.number().int().min(60).max(600),
   maxDriveMinutes: z.number().int().min(60).max(600),
-});
+}).refine((value) => value.minDriveMinutes <= value.maxDriveMinutes, { message: "Minimum daily driving time cannot exceed the maximum." });
 
 type Coordinate = [number, number]; // longitude, latitude
 type GeocodedPoint = { label: string; latitude: number; longitude: number };
@@ -84,11 +85,21 @@ export async function POST(request: NextRequest) {
       points.push({ coordinates: coordinate, distanceFromStart: distance });
     });
 
+    const minSeconds = parsed.data.minDriveMinutes * 60;
     const maxSeconds = parsed.data.maxDriveMinutes * 60;
-    const dayCount = Math.max(1, Math.ceil(route.duration / maxSeconds));
+    // Find a day count whose average falls inside the requested range where possible.
+    // The maximum is the hard constraint; the minimum is a preferred lower bound.
+    const fewestDays = Math.max(1, Math.ceil(route.duration / maxSeconds));
+    const mostDays = Math.floor(route.duration / minSeconds);
+    const targetSeconds = (minSeconds + maxSeconds) / 2;
+    const preferredDays = Math.max(1, Math.round(route.duration / targetSeconds));
+    const dayCount = mostDays >= fewestDays
+      ? Math.min(mostDays, Math.max(fewestDays, preferredDays))
+      : fewestDays;
+    const dailySeconds = route.duration / dayCount;
     const days = Array.from({ length: dayCount }, (_, index) => {
-      const elapsedBefore = index * maxSeconds;
-      const elapsedAfter = Math.min((index + 1) * maxSeconds, route.duration);
+      const elapsedBefore = index * dailySeconds;
+      const elapsedAfter = index === dayCount - 1 ? route.duration : (index + 1) * dailySeconds;
       const fromRatio = elapsedBefore / route.duration;
       const toRatio = elapsedAfter / route.duration;
       const startPoint = pointAtDistance(points, route.distance * fromRatio);
