@@ -128,12 +128,6 @@ export default function HomePage() {
       </header>
 
       <div className="page-content">
-        <section className="intro">
-          <div className="eyebrow">YOUR NEXT ADVENTURE STARTS HERE</div>
-          <h1>Plan the drive.<br /><span>Find your place to stay.</span></h1>
-          <p>Build a comfortable daily route and compare overnight options along the way.</p>
-        </section>
-
         <section className="planner-grid">
           <div className="panel route-panel">
             <div className="panel-heading">
