@@ -166,7 +166,6 @@ export async function collectOvernightAreas(
 
   const cutoff = new Date(Date.now() - CACHE_DAYS * 24 * 60 * 60 * 1000);
   const incompleteRetryCutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
-  const incompleteRetryCutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
   const targets = days.filter((day) => !day.isFinalDay).map((day) => {
     const latDelta = radiusMiles / 69;
     const lonDelta = radiusMiles / Math.max(20, 69 * Math.cos(day.end.latitude * Math.PI / 180));
