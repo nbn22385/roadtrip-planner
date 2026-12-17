@@ -91,7 +91,7 @@ export default function HomePage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ days: routeResult.days, preferences, radiusMiles: 45 }),
         });
-        const suggestionData = await suggestionResponse.json() as { days?: Array<{ dayNumber: number; candidates: OvernightCandidate[] }>; error?: string; detail?: string; collection?: { collectedAreas: number; cachedAreas: number; skippedAreas: number; requests: number; warning: string | null } };
+        const suggestionData = await suggestionResponse.json() as { days?: Array<{ dayNumber: number; candidates: OvernightCandidate[] }>; error?: string; detail?: string; collection?: { collectedAreas: number; cachedAreas: number; resumedAreas: number; skippedAreas: number; requests: number; placesFound: number; unresolvedClusters: number; pendingAreas: number; warning: string | null } };
         if (!suggestionResponse.ok) {
           const message = suggestionData.detail
             ? `${suggestionData.error ?? "Could not load overnight suggestions."} (${suggestionData.detail})`
@@ -103,7 +103,11 @@ export default function HomePage() {
         if (collection) {
           const parts = [];
           if (collection.collectedAreas) parts.push(`checked ${collection.collectedAreas} new area${collection.collectedAreas === 1 ? "" : "s"} (${collection.requests} iOverlander requests)`);
-          if (collection.cachedAreas) parts.push(`reused ${collection.cachedAreas} cached area${collection.cachedAreas === 1 ? "" : "s"}`);
+          if (collection.resumedAreas) parts.push(`resumed ${collection.resumedAreas} partial area${collection.resumedAreas === 1 ? "" : "s"}`);
+          if (collection.cachedAreas) parts.push(`reused ${collection.cachedAreas} completed cached area${collection.cachedAreas === 1 ? "" : "s"}`);
+          if (collection.placesFound) parts.push(`found ${collection.placesFound} place record${collection.placesFound === 1 ? "" : "s"}`);
+          if (collection.unresolvedClusters) parts.push(`${collection.unresolvedClusters} clustered place(s) still unresolved`);
+          if (collection.pendingAreas) parts.push(`${collection.pendingAreas} sub-area(s) queued for the next search`);
           if (collection.skippedAreas) parts.push(`${collection.skippedAreas} area${collection.skippedAreas === 1 ? "" : "s"} deferred by the request limit`);
           setCollectionMessage(parts.join(" · ") || "No new iOverlander collection was needed.");
           if (collection.warning) setCollectionWarning(collection.warning);
@@ -208,7 +212,7 @@ export default function HomePage() {
                   {!day.isFinalDay && (
                 <div className="candidate-list">
                   {candidateError ? <p className="candidate-note">{candidateError}</p> : (candidates[day.dayNumber] ?? []).length === 0 ? (
-                    <p className="candidate-note">No places found within 45 miles of this day’s estimated endpoint. Collection may have been limited by the per-route request budget or iOverlander availability.</p>
+                    <p className="candidate-note">No individual places found within 45 miles of this day’s estimated endpoint yet. If clusters remain, another route search can resume the saved collection.</p>
                   ) : (candidates[day.dayNumber] ?? []).map((candidate) => (
                     <div className={"candidate-item " + (selectedStops[day.dayNumber] === candidate.guid ? "candidate-selected" : "")} key={candidate.guid}>
                       <label className="candidate-choice">
