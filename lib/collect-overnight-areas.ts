@@ -166,6 +166,7 @@ export async function collectOvernightAreas(
 
   const cutoff = new Date(Date.now() - CACHE_DAYS * 24 * 60 * 60 * 1000);
   const incompleteRetryCutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const incompleteRetryCutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
   const targets = days.filter((day) => !day.isFinalDay).map((day) => {
     const latDelta = radiusMiles / 69;
     const lonDelta = radiusMiles / Math.max(20, 69 * Math.cos(day.end.latitude * Math.PI / 180));
@@ -199,9 +200,13 @@ export async function collectOvernightAreas(
       gte(collectionAreas.east, target.bounds.east),
       gte(collectionAreas.collectedAt, cutoff),
     )).limit(20);
-    const covered = cached.some((area) => CATEGORIES.every((category) => area.categories.includes(category)));
-    if (covered) {
+    const usableCache = cached.find((area) =>
+      CATEGORIES.every((category) => area.categories.includes(category)) &&
+      (area.complete || area.collectedAt >= incompleteRetryCutoff)
+    );
+    if (usableCache) {
       cachedAreas += 1;
+      if (!usableCache.complete) collectionWarning = "Some previously collected areas were incomplete; they are temporarily cached to avoid repeatedly querying iOverlander.";
       continue;
     }
     if (collectedAreas >= MAX_AREAS_PER_ROUTE || totalRequests >= MAX_REQUESTS_PER_ROUTE) {
