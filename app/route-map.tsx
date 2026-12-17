@@ -4,7 +4,7 @@ import { MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap } from "reac
 import L from "leaflet";
 import { useEffect } from "react";
 
-type Day = { dayNumber: number; end: { latitude: number; longitude: number }; driveMinutes: number };
+type Day = { dayNumber: number; end: { latitude: number; longitude: number }; driveMinutes: number; isFinalDay: boolean };
 type Candidate = { guid: string; name: string; latitude: number; longitude: number };
 type Props = {
   coordinates: [number, number][];
