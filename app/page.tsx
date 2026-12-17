@@ -28,6 +28,12 @@ type RouteResult = {
   }>;
   routingProvider: string;
 };
+type FinalizedItinerary = {
+  distanceMiles: number;
+  durationMinutes: number;
+  geometry: { coordinates: [number, number][] };
+  legs: Array<{ dayNumber: number; start: { latitude: number; longitude: number }; end: { latitude: number; longitude: number }; driveMinutes: number; distanceMiles: number; stopName: string; isFinalDay: boolean }>;
+};
 type OvernightCandidate = {
   guid: string; name: string; category: string; normalizedType: string;
   latitude: number; longitude: number; country: string | null;
@@ -59,6 +65,10 @@ export default function HomePage() {
   const [collectionWarning, setCollectionWarning] = useState("");
   const [selectedStops, setSelectedStops] = useState<Record<number, string>>({});
   const [visibleCounts, setVisibleCounts] = useState<Record<number, number>>({});
+  const [finalizedItinerary, setFinalizedItinerary] = useState<FinalizedItinerary | null>(null);
+  const [finalizing, setFinalizing] = useState(false);
+  const [finalizeError, setFinalizeError] = useState("");
+  const finalizedRef = useRef<HTMLElement | null>(null);
   const routeResultsRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -74,10 +84,45 @@ export default function HomePage() {
     setPreferences((current) => ({ ...current, [id]: level }));
   }
 
+  async function finalizeItinerary() {
+    if (!route) return;
+    const requiredDays = route.days.filter((day) => !day.isFinalDay);
+    const missingDay = requiredDays.find((day) => !selectedStops[day.dayNumber]);
+    if (missingDay) {
+      setFinalizeError(`Choose an overnight stop for Day ${missingDay.dayNumber} before finalizing.`);
+      return;
+    }
+    const stops = requiredDays.map((day) => {
+      const candidate = (candidates[day.dayNumber] ?? []).find((item) => item.guid === selectedStops[day.dayNumber]);
+      if (!candidate) throw new Error(`The selected stop for Day ${day.dayNumber} is no longer available. Please select it again.`);
+      return { label: candidate.name, latitude: candidate.latitude, longitude: candidate.longitude };
+    });
+    setFinalizing(true);
+    setFinalizeError("");
+    setFinalizedItinerary(null);
+    try {
+      const response = await fetch("/api/itinerary/route", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ start, destination, stops }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error ?? "Could not finalize this itinerary.");
+      setFinalizedItinerary(body as FinalizedItinerary);
+      window.setTimeout(() => finalizedRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+    } catch (cause) {
+      setFinalizeError(cause instanceof Error ? cause.message : "Could not finalize this itinerary.");
+    } finally {
+      setFinalizing(false);
+    }
+  }
+
   async function planRoute() {
     setLoading(true);
     setError("");
     setRoute(null);
+    setFinalizedItinerary(null);
+    setFinalizeError("");
     setCandidates({});
     setSelectedStops({});
     setVisibleCounts({});
@@ -226,7 +271,7 @@ export default function HomePage() {
                           type="radio"
                           name={"overnight-" + day.dayNumber}
                           checked={selectedStops[day.dayNumber] === candidate.guid}
-                          onChange={() => setSelectedStops((current) => ({ ...current, [day.dayNumber]: candidate.guid }))}
+                          onChange={() => { setSelectedStops((current) => ({ ...current, [day.dayNumber]: candidate.guid })); setFinalizedItinerary(null); setFinalizeError(""); }}
                         />
                         <span className="candidate-main">
                           <strong><span className="candidate-index">{index + 1}</span>{candidate.name}</strong>
@@ -249,7 +294,40 @@ export default function HomePage() {
                 </article>
               ))}
             </div>
-            <p className="route-disclaimer">Route and travel times are estimates from OpenStreetMap routing data. Daily segments are evenly apportioned by route duration; actual traffic, stops, and road conditions will vary.</p>
+            <div className="finalize-panel">
+              <div>
+                <strong>Ready to build your itinerary?</strong>
+                <p>Select one overnight stop for each driving day. We'll route the trip through those exact locations.</p>
+              </div>
+              <button className="primary-button finalize-button" disabled={finalizing || candidatesLoading || route.days.some((day) => !day.isFinalDay && !selectedStops[day.dayNumber])} onClick={() => void finalizeItinerary()}>
+                {finalizing ? <><LoaderCircle className="spin" size={17} /> Recalculating route…</> : <>Finalize itinerary <ArrowRight size={17} /></>}
+              </button>
+              {finalizeError && <p className="error-message" role="alert">{finalizeError}</p>}
+            </div>
+            <p className="route-disclaimer">Route and travel times are estimates from OpenStreetMap routing data. Daily segments are evenly apportioned by route duration until you finalize your selected overnight stops.</p>
+          </section>
+        )}
+
+        {finalizedItinerary && (
+          <section className="route-results finalized-results" ref={finalizedRef}>
+            <div className="results-heading">
+              <div><div className="section-kicker">04 / FINALIZED ITINERARY</div><h2>Your route, with selected stops</h2></div>
+              <div className="route-total"><strong>{finalizedItinerary.distanceMiles.toLocaleString()} mi</strong><span>{formatDuration(finalizedItinerary.durationMinutes)} total driving</span></div>
+            </div>
+            <div className="map-frame">
+              <RouteMap coordinates={finalizedItinerary.geometry.coordinates} days={finalizedItinerary.legs} candidates={{}} selectedStops={{}} onCandidateSelect={() => undefined} />
+            </div>
+            <div className="day-list finalized-day-list">
+              {finalizedItinerary.legs.map((leg) => (
+                <article className="day-card finalized-day-card" key={leg.dayNumber}>
+                  <div className="day-number"><CalendarDays size={16} /><span>DAY {leg.dayNumber}</span></div>
+                  <div className="day-distance"><strong>{leg.distanceMiles.toLocaleString()} mi</strong><span>{formatDuration(leg.driveMinutes)} driving</span></div>
+                  <div className="final-stop-name"><Navigation size={15} /><strong>{leg.stopName}</strong></div>
+                  <small className="final-stop-caption">{leg.isFinalDay ? "Destination" : "Selected overnight stop"}</small>
+                </article>
+              ))}
+            </div>
+            <p className="route-disclaimer">These daily distances and times are recalculated between your selected stops using OSRM. Overnight permission and site availability are not verified; confirm with the property before staying.</p>
           </section>
         )}
         <footer className="footer">Built for the open road <span>·</span> OpenStreetMap data · verify overnight permission before staying</footer>
