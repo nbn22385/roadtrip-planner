@@ -48,6 +48,7 @@ export default function HomePage() {
   const [maxHours, setMaxHours] = useState(4);
   const [preferences, setPreferences] = useState(DEFAULT_PREFERENCES);
   const [showAllTypes, setShowAllTypes] = useState(false);
+  const [includePaid, setIncludePaid] = useState(false);
   const [route, setRoute] = useState<RouteResult | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -89,9 +90,9 @@ export default function HomePage() {
         const suggestionResponse = await fetch("/api/places/suggest", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ days: routeResult.days, preferences, radiusMiles: 45 }),
+          body: JSON.stringify({ days: routeResult.days, preferences, radiusMiles: 45, includePaid }),
         });
-        const suggestionData = await suggestionResponse.json() as { days?: Array<{ dayNumber: number; candidates: OvernightCandidate[] }>; error?: string; detail?: string; collection?: { collectedAreas: number; cachedAreas: number; resumedAreas: number; skippedAreas: number; requests: number; placesFound: number; unresolvedClusters: number; pendingAreas: number; warning: string | null; failureReason: string | null } };
+        const suggestionData = await suggestionResponse.json() as { days?: Array<{ dayNumber: number; candidates: OvernightCandidate[] }>; error?: string; detail?: string; collection?: { provider: string; areasChecked: number; placesImported: number; warnings: string[] } };
         if (!suggestionResponse.ok) {
           const message = suggestionData.detail
             ? `${suggestionData.error ?? "Could not load overnight suggestions."} (${suggestionData.detail})`
@@ -101,17 +102,8 @@ export default function HomePage() {
         setCandidates(Object.fromEntries((suggestionData.days ?? []).map((day) => [day.dayNumber, day.candidates])));
         const collection = suggestionData.collection;
         if (collection) {
-          const parts = [];
-          if (collection.collectedAreas) parts.push(`checked ${collection.collectedAreas} new area${collection.collectedAreas === 1 ? "" : "s"} (${collection.requests} iOverlander requests)`);
-          if (collection.resumedAreas) parts.push(`resumed ${collection.resumedAreas} partial area${collection.resumedAreas === 1 ? "" : "s"}`);
-          if (collection.cachedAreas) parts.push(`reused ${collection.cachedAreas} completed cached area${collection.cachedAreas === 1 ? "" : "s"}`);
-          if (collection.placesFound) parts.push(`found ${collection.placesFound} place record${collection.placesFound === 1 ? "" : "s"}`);
-          if (collection.unresolvedClusters) parts.push(`${collection.unresolvedClusters} clustered place(s) still unresolved`);
-          if (collection.pendingAreas) parts.push(`${collection.pendingAreas} sub-area(s) queued for the next search`);
-          if (collection.failureReason) setCandidateError(`iOverlander collection detail: ${collection.failureReason}`);
-          if (collection.skippedAreas) parts.push(`${collection.skippedAreas} area${collection.skippedAreas === 1 ? "" : "s"} deferred by the request limit`);
-          setCollectionMessage(parts.join(" · ") || "No new iOverlander collection was needed.");
-          if (collection.warning) setCollectionWarning(collection.warning);
+          setCollectionMessage("Searched " + collection.areasChecked + " nearby area(s) using " + collection.provider + "; imported or refreshed " + collection.placesImported + " place(s).");
+          if (collection.warnings.length) setCollectionWarning(collection.warnings.join(" "));
         }
       } catch (cause) {
         setCandidateError(cause instanceof Error ? cause.message : "Could not load overnight suggestions.");
@@ -167,7 +159,8 @@ export default function HomePage() {
               <div><div className="section-kicker">02 / YOUR PREFERENCES</div><h2>What makes a good stop?</h2></div>
               <div className="heading-icon"><SlidersHorizontal size={20} /></div>
             </div>
-            <p className="panel-description">Choose the kinds of places you want to see. You can change these for each trip.</p>
+            <p className="panel-description">Choose the kinds of places you want to see. Paid campgrounds are optional and off by default.</p>
+            <label className="paid-toggle"><input type="checkbox" checked={includePaid} onChange={(event) => setIncludePaid(event.target.checked)} /> Include paid campgrounds</label>
             <div className="preference-summary"><span>{enabledCount} place types included</span><span>Customizable</span></div>
             <div className="preference-list">
               {PLACE_TYPES.filter((type) => showAllTypes || type.common).map((type) => (
@@ -213,7 +206,7 @@ export default function HomePage() {
                   {!day.isFinalDay && (
                 <div className="candidate-list">
                   {candidateError ? <p className="candidate-note">{candidateError}</p> : (candidates[day.dayNumber] ?? []).length === 0 ? (
-                    <p className="candidate-note">No individual places found within 45 miles of this day’s estimated endpoint yet. If clusters remain, another route search can resume the saved collection.</p>
+                    <p className="candidate-note">No matching overnight places found within 45 miles of this day’s estimated endpoint. Try adjusting your preferences or enabling paid campgrounds.</p>
                   ) : (candidates[day.dayNumber] ?? []).map((candidate) => (
                     <div className={"candidate-item " + (selectedStops[day.dayNumber] === candidate.guid ? "candidate-selected" : "")} key={candidate.guid}>
                       <label className="candidate-choice">
@@ -229,7 +222,7 @@ export default function HomePage() {
                           <small>{candidate.verifiedAt ? "Verified " + new Date(candidate.verifiedAt).toLocaleDateString() : "Verification date unavailable"} · {candidate.amenities.length ? candidate.amenities.join(", ") : "No amenities listed"}</small>
                         </span>
                       </label>
-                      <a href={candidate.sourceUrl} target="_blank" rel="noreferrer">iOverlander ↗</a>
+                      <a href={candidate.sourceUrl} target="_blank" rel="noreferrer">OpenStreetMap ↗</a>
                       {candidate.overnightPermission !== "confirmed" && <span className="permission-note">Overnight permission not confirmed</span>}
                     </div>
                   ))}
@@ -241,7 +234,7 @@ export default function HomePage() {
             <p className="route-disclaimer">Route and travel times are estimates from OpenStreetMap routing data. Daily segments are evenly apportioned by route duration; actual traffic, stops, and road conditions will vary.</p>
           </section>
         )}
-        <footer className="footer">Built for the open road <span>·</span> iOverlander data integration in progress</footer>
+        <footer className="footer">Built for the open road <span>·</span> OpenStreetMap data · verify overnight permission before staying</footer>
       </div>
     </main>
   );
