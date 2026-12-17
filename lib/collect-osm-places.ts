@@ -14,7 +14,7 @@ export async function collectOsmPlaces(db: ReturnType<typeof getDb>, days: Array
   const radius = Math.round(radiusMiles * 1609.344), lat = day.end.latitude, lon = day.end.longitude;
   const filters = ["[highway=rest_area]","[highway=services]","[amenity=fuel]","[tourism=camp_site]","[tourism=caravan_site]","[leisure=fitness_centre]","[shop=department_store]","[shop=supermarket]","[shop=sports]","[amenity=restaurant]"];
   const selectors = ["node","way"].flatMap((kind) => filters.map((filter) => kind + "(around:" + radius + "," + lat + "," + lon + ")" + filter + ";"));
-  const query = "[out:json][timeout:20];(" + selectors.join("") + ");out center tags;
+  const query = "[out:json][timeout:20];(" + selectors.join("") + ");out center tags;";
   try {
    const response = await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded","Accept":"application/json","User-Agent":"RoadtripPlanner/0.2 (open source project)"},body:new URLSearchParams({data:query}),cache:"no-store",signal:AbortSignal.timeout(25000)}); requests++;
    if (!response.ok) { warnings.push("Overpass returned HTTP " + response.status + "."); continue; }
