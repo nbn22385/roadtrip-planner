@@ -11,7 +11,7 @@ export async function collectOsmPlaces(db: ReturnType<typeof getDb>, days: Array
  for (const day of days.filter((item) => !item.isFinalDay).slice(0, 3)) {
   if (requests) await delay();
   const radius = Math.round(radiusMiles * 1609.344), lat = day.end.latitude, lon = day.end.longitude;
-  const selectors = ["node[highway=rest_area]","way[highway=rest_area]","node[highway=services]","way[highway=services]","node[amenity=fuel]","way[amenity=fuel]","node[tourism=camp_site]","way[tourism=camp_site]","node[tourism=caravan_site]","way[tourism=caravan_site]","node[leisure=fitness_centre]","way[leisure=fitness_centre]","node[shop=department_store]","way[shop=department_store]","node[amenity=restaurant]","way[amenity=restaurant]"];
+  const selectors = ["node[highway=rest_area]","way[highway=rest_area]","node[highway=services]","way[highway=services]","node[amenity=fuel]","way[amenity=fuel]","node[tourism=camp_site]","way[tourism=camp_site]","node[tourism=caravan_site]","way[tourism=caravan_site]","node[leisure=fitness_centre]","way[leisure=fitness_centre]","node[shop=department_store]","way[shop=department_store]","node[shop=supermarket]","way[shop=supermarket]","node[shop=sports]","way[shop=sports]","node[amenity=restaurant]","way[amenity=restaurant]"];
   const query = "[out:json][timeout:20];(" + selectors.map((s) => s + "(around:" + radius + "," + lat + "," + lon + ");").join("") + ");out center tags;";
   try {
    const response = await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded","Accept":"application/json","User-Agent":"RoadtripPlanner/0.2 (open source project)"},body:new URLSearchParams({data:query}),cache:"no-store",signal:AbortSignal.timeout(25000)}); requests++;
