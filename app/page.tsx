@@ -1,9 +1,38 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, MapPin, SlidersHorizontal, TentTree, Route, Clock3 } from "lucide-react";
+import { ArrowRight, MapPin, SlidersHorizontal, TentTree, Route, Clock3, LoaderCircle, Navigation, CalendarDays } from "lucide-react";
 import { DEFAULT_PREFERENCES, PLACE_TYPES, type PreferenceLevel } from "@/lib/preferences";
+
+const RouteMap = dynamic(() => import("./route-map"), {
+  ssr: false,
+  loading: () => <div className="map-loading">Loading map…</div>,
+});
+
+type RouteResult = {
+  start: { label: string };
+  destination: { label: string };
+  distanceMiles: number;
+  durationMinutes: number;
+  geometry: { coordinates: [number, number][] };
+  days: Array<{
+    dayNumber: number;
+    start: { latitude: number; longitude: number };
+    end: { latitude: number; longitude: number };
+    driveMinutes: number;
+    distanceMiles: number;
+    isFinalDay: boolean;
+  }>;
+  routingProvider: string;
+};
+
+function formatDuration(minutes: number) {
+  const hours = Math.floor(minutes / 60);
+  const remaining = minutes % 60;
+  return remaining ? `${hours}h ${remaining}m` : `${hours}h`;
+}
 
 export default function HomePage() {
   const [start, setStart] = useState("Orlando, FL");
@@ -11,6 +40,9 @@ export default function HomePage() {
   const [maxHours, setMaxHours] = useState(4);
   const [preferences, setPreferences] = useState(DEFAULT_PREFERENCES);
   const [showAllTypes, setShowAllTypes] = useState(false);
+  const [route, setRoute] = useState<RouteResult | null>(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const enabledCount = useMemo(
     () => Object.values(preferences).filter((level) => level !== "exclude").length,
@@ -19,6 +51,26 @@ export default function HomePage() {
 
   function setLevel(id: string, level: PreferenceLevel) {
     setPreferences((current) => ({ ...current, [id]: level }));
+  }
+
+  async function planRoute() {
+    setLoading(true);
+    setError("");
+    setRoute(null);
+    try {
+      const response = await fetch("/api/route", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ start, destination, maxDriveMinutes: Math.round(maxHours * 60) }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "Could not calculate this route.");
+      setRoute(result as RouteResult);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not calculate this route.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -48,16 +100,17 @@ export default function HomePage() {
             <div className="field-wrap"><MapPin size={17} /><input id="start" value={start} onChange={(e) => setStart(e.target.value)} placeholder="City, address, or landmark" /></div>
             <div className="route-connector"><span /></div>
             <label className="field-label" htmlFor="destination">DESTINATION</label>
-            <div className="field-wrap"><MapPin size={17} /><input id="destination" value={destination} onChange={(e) => setDestination(e.target.value)} placeholder="Where do you want to go?" /></div>
+            <div className="field-wrap"><MapPin size={17} /><input id="destination" value={destination} onChange={(e) => setDestination(e.target.value)} placeholder="Where do you want to go?" onKeyDown={(e) => { if (e.key === "Enter" && start.trim() && destination.trim() && !loading) void planRoute(); }} /></div>
             <div className="drive-limit">
               <div><Clock3 size={17} /><span>Max driving per day</span></div>
               <strong>{maxHours} hours</strong>
             </div>
             <input className="range" type="range" min="2" max="10" step="0.5" value={maxHours} onChange={(e) => setMaxHours(Number(e.target.value))} aria-label="Maximum driving hours per day" />
-            <button className="primary-button" disabled={!start.trim() || !destination.trim()} onClick={() => alert("Route planning is the next milestone. Your route preferences are ready to use.")}>
-              Plan my route <ArrowRight size={17} />
+            <button className="primary-button" disabled={!start.trim() || !destination.trim() || loading} onClick={() => void planRoute()}>
+              {loading ? <><LoaderCircle className="spin" size={17} /> Calculating route…</> : <>Plan my route <ArrowRight size={17} /></>}
             </button>
-            <p className="hint">Route calculation and daily stop suggestions are coming next.</p>
+            {error && <p className="error-message" role="alert">{error}</p>}
+            <p className="hint">Daily driving time is an estimate based on the selected route.</p>
           </div>
 
           <div className="panel preference-panel">
@@ -87,6 +140,32 @@ export default function HomePage() {
             <div className="preference-footnote"><TentTree size={16} /> Preferences rank suggestions; they do not guarantee permission to park overnight.</div>
           </div>
         </section>
+
+        {route && (
+          <section className="route-results">
+            <div className="results-heading">
+              <div><div className="section-kicker">03 / YOUR JOURNEY</div><h2>{route.start.label.split(",").slice(0, 2).join(",")} to {route.destination.label.split(",").slice(0, 2).join(",")}</h2></div>
+              <div className="route-total"><strong>{route.distanceMiles.toLocaleString()} mi</strong><span>{formatDuration(route.durationMinutes)} driving</span></div>
+            </div>
+            <div className="map-frame">
+              <RouteMap coordinates={route.geometry.coordinates} days={route.days} />
+            </div>
+            <div className="day-list">
+              {route.days.map((day) => (
+                <article className="day-card" key={day.dayNumber}>
+                  <div className="day-number"><CalendarDays size={16} /><span>DAY {day.dayNumber}</span></div>
+                  <div className="day-distance"><strong>{day.distanceMiles.toLocaleString()} mi</strong><span>{formatDuration(day.driveMinutes)} driving</span></div>
+                  <div className="day-stop">
+                    <Navigation size={15} />
+                    <span>{day.isFinalDay ? "Arrive at destination" : "Suggested overnight area"}</span>
+                  </div>
+                  {!day.isFinalDay && <p className="candidate-note">Overnight place suggestions will appear here in the next step.</p>}
+                </article>
+              ))}
+            </div>
+            <p className="route-disclaimer">Route and travel times are estimates from OpenStreetMap routing data. Daily segments are evenly apportioned by route duration; actual traffic, stops, and road conditions will vary.</p>
+          </section>
+        )}
         <footer className="footer">Built for the open road <span>·</span> iOverlander data integration in progress</footer>
       </div>
     </main>
