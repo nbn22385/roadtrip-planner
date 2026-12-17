@@ -57,10 +57,6 @@ export default function LocationAutocomplete({
   const requestRef = useRef(0);
 
   useEffect(() => {
-    setQuery(value?.label ?? "");
-  }, [value?.label]);
-
-  useEffect(() => {
     const trimmed = query.trim();
     if (value?.label === trimmed || trimmed.length < 3) {
       setResults([]);
