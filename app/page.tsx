@@ -218,7 +218,7 @@ export default function HomePage() {
                         />
                         <span className="candidate-main">
                           <strong>{candidate.name}</strong>
-                          <small>{candidate.category} · {candidate.distanceMiles} mi from estimated endpoint</small>
+                          <small>{candidate.category} · {candidate.distanceMiles} mi from estimated endpoint{candidate.cost ? " · " + candidate.cost : ""}</small>
                           <small>{candidate.verifiedAt ? "Verified " + new Date(candidate.verifiedAt).toLocaleDateString() : "Verification date unavailable"} · {candidate.amenities.length ? candidate.amenities.join(", ") : "No amenities listed"}</small>
                         </span>
                       </label>
