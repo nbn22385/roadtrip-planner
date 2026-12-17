@@ -213,3 +213,7 @@ button,input,select{font:inherit}
   :root:not([data-theme="light"]) .day-search-failed p{color:#e6aaa0}
   :root:not([data-theme="light"]) .retry-search-button{background:#382725;border-color:#70443d;color:#f0b6ac}
 }
+
+.day-search-prompt{margin-top:10px;padding:11px;border:1px dashed var(--line);border-radius:8px;background:var(--white)}
+.day-search-prompt p{margin:0;color:var(--muted);font-size:10px;line-height:1.5}
+.day-search-prompt .retry-search-button:disabled{opacity:.5;cursor:wait}
