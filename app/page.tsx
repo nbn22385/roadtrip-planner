@@ -71,6 +71,8 @@ export default function HomePage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [candidatesLoading, setCandidatesLoading] = useState(false);
+  const [retryingDays, setRetryingDays] = useState<Record<number, boolean>>({});
+  const [daySearchErrors, setDaySearchErrors] = useState<Record<number, string>>({});
   const [candidates, setCandidates] = useState<Record<number, OvernightCandidate[]>>({});
   const [candidateError, setCandidateError] = useState("");
   const [collectionMessage, setCollectionMessage] = useState("");
@@ -206,6 +208,28 @@ export default function HomePage() {
     }
   }
 
+  async function retryDaySearch(day: RouteResult["days"][number]) {
+    if (!route || day.isFinalDay) return;
+    setRetryingDays((current) => ({ ...current, [day.dayNumber]: true }));
+    setDaySearchErrors((current) => ({ ...current, [day.dayNumber]: "" }));
+    try {
+      const response = await fetch("/api/places/suggest", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ days: [day], preferences, radiusMiles: 45, includePaid }) });
+      const responseText = await response.text();
+      let data: { days?: Array<{ dayNumber: number; candidates: OvernightCandidate[] }>; error?: string; detail?: string; collection?: { provider: string; areasChecked: number; placesImported: number; warnings: string[] } };
+      try { data = JSON.parse(responseText) as typeof data; } catch { throw new Error("The overnight search returned an unexpected server response. Please retry."); }
+      if (!response.ok) throw new Error(data.detail ? (data.error ?? "Search failed") + " (" + data.detail + ")" : data.error ?? "Search failed. Please retry.");
+      const found = data.days?.find((item) => item.dayNumber === day.dayNumber);
+      setCandidates((current) => ({ ...current, [day.dayNumber]: found?.candidates ?? [] }));
+      if (data.collection?.warnings.length) throw new Error(data.collection.warnings.join(" "));
+      setDaySearchErrors((current) => ({ ...current, [day.dayNumber]: "" }));
+      setCollectionMessage("Retried Day " + day.dayNumber + " using " + (data.collection?.provider ?? "OpenStreetMap / Overpass") + ".");
+    } catch (cause) {
+      setDaySearchErrors((current) => ({ ...current, [day.dayNumber]: cause instanceof Error ? cause.message : "Search failed. Please retry." }));
+    } finally {
+      setRetryingDays((current) => ({ ...current, [day.dayNumber]: false }));
+    }
+  }
+
   async function planRoute() {
     setLoading(true);
     setError("");
@@ -216,6 +240,8 @@ export default function HomePage() {
     setSelectedStops({});
     setVisibleCounts({});
     setCandidateError("");
+    setDaySearchErrors({});
+    setRetryingDays({});
     setCandidatesLoading(false);
     setCollectionMessage("");
     setCollectionWarning("");
@@ -249,14 +275,20 @@ export default function HomePage() {
             : suggestionData.error ?? "Could not load overnight suggestions.";
           throw new Error(message);
         }
-        setCandidates(Object.fromEntries((suggestionData.days ?? []).map((day) => [day.dayNumber, day.candidates])));
+        const returnedDays = suggestionData.days ?? [];
+        setCandidates(Object.fromEntries(returnedDays.map((day) => [day.dayNumber, day.candidates])));
         const collection = suggestionData.collection;
+        if (collection?.warnings.length) {
+          setDaySearchErrors(Object.fromEntries(returnedDays.filter((day) => day.candidates.length === 0).map((day) => [day.dayNumber, collection.warnings.join(" ")])));
+        }
         if (collection) {
           setCollectionMessage("Searched " + collection.areasChecked + " nearby area(s) using " + collection.provider + "; imported or refreshed " + collection.placesImported + " place(s).");
           if (collection.warnings.length) setCollectionWarning(collection.warnings.join(" "));
         }
       } catch (cause) {
-        setCandidateError(cause instanceof Error ? cause.message : "Could not load overnight suggestions.");
+        const message = cause instanceof Error ? cause.message : "Could not load overnight suggestions.";
+        setCandidateError(message);
+        setDaySearchErrors(Object.fromEntries(routeResult.days.filter((day) => !day.isFinalDay).map((day) => [day.dayNumber, message])));
       } finally {
         setCandidatesLoading(false);
       }
@@ -364,7 +396,8 @@ export default function HomePage() {
             <div className="map-frame">
               <RouteMap coordinates={route.geometry.coordinates} days={route.days} candidates={Object.fromEntries(Object.entries(candidates).map(([day, items]) => [day, items.slice(0, visibleCounts[Number(day)] ?? 5)]))} selectedStops={selectedStops} onCandidateSelect={chooseStop} />
             </div>
-            {collectionMessage && <p className="collection-status">{collectionMessage}</p>}
+            {candidatesLoading && <div className="overnight-search-banner" role="status"><LoaderCircle className="spin" size={20} /><div><strong>Finding overnight destinations</strong><span>Searching nearby areas for each driving day. This can take a little while.</span></div></div>}
+            {collectionMessage && <p className="collection-status">{collectionMessage}</p>
             {collectionWarning && <p className="candidate-note" role="status">{collectionWarning}</p>}
             <div className="day-list">
               {route.days.map((day) => (
@@ -377,8 +410,8 @@ export default function HomePage() {
                   </div>
                   {!day.isFinalDay && (
                 <div className="candidate-list">
-                  {candidatesLoading ? <p className="candidate-note">Searching for overnight options…</p> : candidateError ? <p className="candidate-note">{candidateError}</p> : (candidates[day.dayNumber] ?? []).length === 0 ? (
-                    <p className="candidate-note">{collectionWarning ? "The overnight-place lookup was incomplete because one or more OpenStreetMap providers failed. Try planning again in a moment; no results does not mean there are no suitable places nearby." : "No matching overnight places were returned within 45 miles of this day’s estimated endpoint. The current OpenStreetMap search has limited coverage, so this does not mean there are no suitable places nearby."}</p>
+                  {candidatesLoading || retryingDays[day.dayNumber] ? <div className="day-searching" role="status"><LoaderCircle className="spin" size={16} /><span>{retryingDays[day.dayNumber] ? "Retrying this day’s search…" : "Searching this area for overnight destinations…"}</span></div> : daySearchErrors[day.dayNumber] ? <div className="day-search-failed"><p>{daySearchErrors[day.dayNumber]}</p><button className="retry-search-button" onClick={() => void retryDaySearch(day)}><ArrowRight size={14} /> Retry Day {day.dayNumber}</button></div> : (candidates[day.dayNumber] ?? []).length === 0 ? (
+                    <p className="candidate-note">No matching overnight places were returned within 45 miles of this day’s estimated endpoint. The current OpenStreetMap search has limited coverage, so this does not mean there are no suitable places nearby.</p>
                   ) : (candidates[day.dayNumber] ?? []).slice(0, visibleCounts[day.dayNumber] ?? 5).map((candidate, index) => (
                     <div className={"candidate-item " + (selectedStops[day.dayNumber] === candidate.guid ? "candidate-selected" : "")} key={candidate.guid}>
                       <label className="candidate-choice">
