@@ -13,9 +13,15 @@ const chainPattern = /cracker barrel|planet fitness|walmart|bass pro|cabela|love
 const delay = () => new Promise((resolve) => setTimeout(resolve, 1100));
 export async function collectOsmPlaces(db: ReturnType<typeof getDb>, days: Array<{ end: { latitude: number; longitude: number }; isFinalDay: boolean }>, radiusMiles: number, includePaid: boolean) {
  let requests = 0, imported = 0; const warnings: string[] = [];
+ // Keep provider retries comfortably inside the Vercel function time limit.
+ const deadline = Date.now() + 42_000;
  await db.execute(sql`CREATE TABLE IF NOT EXISTS places (guid text PRIMARY KEY, name text NOT NULL, category text NOT NULL, normalized_type text NOT NULL DEFAULT 'other', latitude real NOT NULL, longitude real NOT NULL, country text, verified_at timestamptz, amenities jsonb NOT NULL DEFAULT '[]'::jsonb, open_status text, overnight_permission text NOT NULL DEFAULT 'unknown', source_payload jsonb NOT NULL DEFAULT '{}'::jsonb, imported_at timestamptz NOT NULL DEFAULT now(), source_updated_at timestamptz)`);
  for (const day of days.filter((item) => !item.isFinalDay).slice(0, 3)) {
-  if (requests) await delay();
+  if (Date.now() >= deadline) {
+   warnings.push("Stopped the Overpass search early to stay within the server time limit; some route areas were not searched.");
+   break;
+  }
+  if (requests && deadline - Date.now() > 1_500) await delay();
   const radius = Math.round(radiusMiles * 1609.344), lat = day.end.latitude, lon = day.end.longitude;
   const filters = ["[highway=rest_area]","[highway=services]","[amenity=fuel]","[tourism=camp_site]","[tourism=caravan_site]","[leisure=fitness_centre]","[shop=department_store]","[shop=supermarket]","[shop=sports]","[amenity=restaurant]"];
   const selectors = ["node","way"].flatMap((kind) => filters.map((filter) => kind + "(around:" + radius + "," + lat + "," + lon + ")" + filter + ";"));
@@ -24,9 +30,14 @@ export async function collectOsmPlaces(db: ReturnType<typeof getDb>, days: Array
    let payload: { elements?: Element[] } | null = null;
    const endpointErrors: string[] = [];
    for (const url of endpoints) {
+    const remainingMs = deadline - Date.now();
+    if (remainingMs <= 500) {
+     endpointErrors.push("Search time budget reached before all providers could be tried");
+     break;
+    }
     try {
-     const response = await fetch(url,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded","Accept":"application/json","User-Agent":"RoadtripPlanner/0.3 (open source road trip planner)"},body:new URLSearchParams({data:query}),cache:"no-store",signal:AbortSignal.timeout(25000)});
      requests++;
+     const response = await fetch(url,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded","Accept":"application/json","User-Agent":"RoadtripPlanner/0.3 (open source road trip planner)"},body:new URLSearchParams({data:query}),cache:"no-store",signal:AbortSignal.timeout(Math.min(6500, remainingMs))});
      if (!response.ok) {
       endpointErrors.push(new URL(url).host + " returned HTTP " + response.status);
       continue;
