@@ -22,13 +22,14 @@ export async function collectOsmPlaces(db: ReturnType<typeof getDb>, days: Array
     const tags = el.tags ?? {}, name = tags.name ?? tags.brand ?? tags.operator ?? "", latitude = el.lat ?? el.center?.lat, longitude = el.lon ?? el.center?.lon;
     if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return [];
     const campground = tags.tourism === "camp_site" || tags.tourism === "caravan_site", fee = (tags.fee ?? "").toLowerCase();
-    const rest = tags.highway === "rest_area" || tags.highway === "services", fuel = tags.amenity === "fuel";
+    const rest = tags.highway === "rest_area" || tags.highway === "services";
     const chain = chainPattern.test(name + " " + (tags.brand ?? "") + " " + (tags.operator ?? ""));
+    const fuel = tags.amenity === "fuel" && chain;
     if (!(rest || fuel || (campground && (fee === "no" || includePaid)) || (chain && (tags.amenity === "restaurant" || tags.leisure === "fitness_centre" || ["department_store","supermarket","sports"].includes(tags.shop ?? ""))))) return [];
     const type = campground ? (fee === "no" ? "public-campground" : "private-campground") : normalizePlaceType(name,[tags.amenity,tags.highway,tags.leisure,tags.shop].filter(Boolean).join(" "));
     const sourceUrl = "https://www.openstreetmap.org/" + el.type + "/" + el.id;
     const amenities = ["toilets","shower","drinking_water","internet_access","electricity"].filter((key) => tags[key]).map((key) => key + ": " + tags[key]);
-    return [{guid:"osm-" + el.type + "-" + el.id,name:name || (rest ? "Highway rest area" : fuel ? "Fuel / travel stop" : "Campground"),category:campground ? (fee === "no" ? "Free campground" : "Paid campground") : rest ? "Highway rest area" : fuel ? "Travel center" : "Known business",normalizedType:type,latitude:latitude!,longitude:longitude!,country:null,verifiedAt:null,amenities,openStatus:tags.opening_hours ?? null,overnightPermission:"unknown",sourcePayload:{source:"openstreetmap",tags,sourceUrl},sourceUpdatedAt:null}];
+    return [{guid:"osm-" + el.type + "-" + el.id,name:name || (rest ? "Highway rest area" : fuel ? "Fuel / travel stop" : "Campground"),category:campground ? (fee === "no" ? "Free campground" : fee === "yes" ? "Paid campground" : "Campground (fee unknown)") : rest ? "Highway rest area" : fuel ? "Travel center" : "Known business",normalizedType:type,latitude:latitude!,longitude:longitude!,country:null,verifiedAt:null,amenities,openStatus:tags.opening_hours ?? null,overnightPermission:"unknown",sourcePayload:{source:"openstreetmap",tags,sourceUrl},sourceUpdatedAt:null}];
    });
    for (let i=0;i<rows.length;i+=100) { const batch=rows.slice(i,i+100); if(batch.length) await db.insert(places).values(batch).onConflictDoUpdate({target:places.guid,set:{name:sql`excluded.name`,category:sql`excluded.category`,normalizedType:sql`excluded.normalized_type`,latitude:sql`excluded.latitude`,longitude:sql`excluded.longitude`,amenities:sql`excluded.amenities`,openStatus:sql`excluded.open_status`,sourcePayload:sql`excluded.source_payload`,importedAt:new Date()}}); imported+=batch.length; }
   } catch(error) { warnings.push(error instanceof Error ? "OpenStreetMap lookup failed: " + error.message : "OpenStreetMap lookup failed."); }
