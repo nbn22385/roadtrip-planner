@@ -8,6 +8,7 @@ const chainPattern = /cracker barrel|planet fitness|walmart|bass pro|cabela|love
 const delay = () => new Promise((resolve) => setTimeout(resolve, 1100));
 export async function collectOsmPlaces(db: ReturnType<typeof getDb>, days: Array<{ end: { latitude: number; longitude: number }; isFinalDay: boolean }>, radiusMiles: number, includePaid: boolean) {
  let requests = 0, imported = 0; const warnings: string[] = [];
+ await db.execute(sql`CREATE TABLE IF NOT EXISTS places (guid text PRIMARY KEY, name text NOT NULL, category text NOT NULL, normalized_type text NOT NULL DEFAULT 'other', latitude real NOT NULL, longitude real NOT NULL, country text, verified_at timestamptz, amenities jsonb NOT NULL DEFAULT '[]'::jsonb, open_status text, overnight_permission text NOT NULL DEFAULT 'unknown', source_payload jsonb NOT NULL DEFAULT '{}'::jsonb, imported_at timestamptz NOT NULL DEFAULT now(), source_updated_at timestamptz)`);
  for (const day of days.filter((item) => !item.isFinalDay).slice(0, 3)) {
   if (requests) await delay();
   const radius = Math.round(radiusMiles * 1609.344), lat = day.end.latitude, lon = day.end.longitude;
