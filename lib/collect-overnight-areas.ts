@@ -71,6 +71,7 @@ async function collectArea(
   let placesFound = initialPlacesFound;
   let unresolvedClusters = initialUnresolved;
   let failed = false;
+  let failureReason: string | null = null;
 
   while (queue.length && requests < requestBudget) {
     const current = queue.shift()!;
@@ -84,8 +85,10 @@ async function collectArea(
         signal: AbortSignal.timeout(7000),
       });
       if (!response.ok) {
+        const body = (await response.text().catch(() => "")).slice(0, 240);
         queue.unshift(current);
         failed = true;
+        failureReason = `iOverlander returned HTTP ${response.status}${response.statusText ? ` ${response.statusText}` : ""}${body ? `: ${body.replace(/\\s+/g, " ")}` : ""}`;
         break;
       }
 
@@ -144,9 +147,10 @@ async function collectArea(
           unresolvedClusters += clusters.reduce((sum, cluster) => sum + cluster.count, 0);
         }
       }
-    } catch {
+    } catch (error) {
       queue.unshift(current);
       failed = true;
+      failureReason = error instanceof Error ? `Request failed: ${error.message}` : "Request failed with an unknown error.";
       break;
     }
 
@@ -175,6 +179,7 @@ async function collectArea(
     complete,
     unresolvedClusters,
     failed,
+    failureReason,
     pendingAreas: queue.length,
   };
 }
@@ -227,6 +232,7 @@ export async function collectOvernightAreas(
   let unresolvedClusters = 0;
   let pendingAreas = 0;
   let collectionWarning: string | null = null;
+  let failureReason: string | null = null;
 
   for (const target of uniqueTargets) {
     const id = areaId(target.bounds);
@@ -274,6 +280,7 @@ export async function collectOvernightAreas(
       if (result.failed || !result.complete || result.unresolvedClusters > 0) {
         collectionWarning = "Collection is still partial. Remaining map clusters are saved and will resume on a later route search; clusters at the maximum detail level are reported separately.";
       }
+      if (result.failureReason) failureReason = result.failureReason;
     } catch (error) {
       collectionWarning = error instanceof Error ? error.message : "Automatic iOverlander collection failed.";
       skippedAreas += 1;
@@ -283,6 +290,6 @@ export async function collectOvernightAreas(
 
   return {
     collectedAreas, cachedAreas, resumedAreas, skippedAreas, requests: totalRequests,
-    placesFound, unresolvedClusters, pendingAreas, warning: collectionWarning,
+    placesFound, unresolvedClusters, pendingAreas, warning: collectionWarning, failureReason,
   };
 }
