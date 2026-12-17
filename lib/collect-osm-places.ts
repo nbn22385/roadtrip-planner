@@ -25,7 +25,7 @@ export async function collectOsmPlaces(db: ReturnType<typeof getDb>, days: Array
   const radius = Math.round(radiusMiles * 1609.344), lat = day.end.latitude, lon = day.end.longitude;
   const filters = ["[highway=rest_area]","[highway=services]","[amenity=fuel]","[tourism=camp_site]","[tourism=caravan_site]","[leisure=fitness_centre]","[shop=department_store]","[shop=supermarket]","[shop=sports]","[amenity=restaurant]"];
   const selectors = ["node","way"].flatMap((kind) => filters.map((filter) => kind + "(around:" + radius + "," + lat + "," + lon + ")" + filter + ";"));
-  const query = "[out:json][timeout:20];(" + selectors.join("") + ");out center tags;";
+  const query = "[out:json][timeout:12];(" + selectors.join("") + ");out center tags;";
   try {
    let payload: { elements?: Element[] } | null = null;
    const endpointErrors: string[] = [];
@@ -37,12 +37,29 @@ export async function collectOsmPlaces(db: ReturnType<typeof getDb>, days: Array
     }
     try {
      requests++;
-     const response = await fetch(url,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded","Accept":"application/json","User-Agent":"RoadtripPlanner/0.3 (open source road trip planner)"},body:new URLSearchParams({data:query}),cache:"no-store",signal:AbortSignal.timeout(Math.min(6500, remainingMs))});
+     const response = await fetch(url,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded","Accept":"application/json","User-Agent":"RoadtripPlanner/0.3 (open source road trip planner)"},body:new URLSearchParams({data:query}),cache:"no-store",signal:AbortSignal.timeout(Math.min(8500, remainingMs))});
+     const host = new URL(url).host;
+     const contentType = response.headers.get("content-type") ?? "";
+     const bodyText = await response.text();
      if (!response.ok) {
-      endpointErrors.push(new URL(url).host + " returned HTTP " + response.status);
+      endpointErrors.push(host + " returned HTTP " + response.status);
       continue;
      }
-     payload = await response.json() as { elements?: Element[] };
+     // Some Overpass instances return an XML/HTML overload page with HTTP 200.
+     // Treat that as a provider failure and continue to the next endpoint.
+     if (!contentType.toLowerCase().includes("json") || !bodyText.trimStart().startsWith("{")) {
+      const format = bodyText.trimStart().startsWith("<?xml") || contentType.includes("xml")
+       ? "XML error response"
+       : "non-JSON response";
+      endpointErrors.push(host + " returned " + format + " (provider may be overloaded)");
+      continue;
+     }
+     try {
+      payload = JSON.parse(bodyText) as { elements?: Element[] };
+     } catch {
+      endpointErrors.push(host + " returned invalid JSON");
+      continue;
+     }
      break;
     } catch (error) {
      endpointErrors.push(new URL(url).host + ": " + (error instanceof Error ? error.message : "request failed"));
