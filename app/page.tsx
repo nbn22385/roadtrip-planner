@@ -54,6 +54,7 @@ export default function HomePage() {
   const [candidates, setCandidates] = useState<Record<number, OvernightCandidate[]>>({});
   const [candidateError, setCandidateError] = useState("");
   const [collectionMessage, setCollectionMessage] = useState("");
+  const [collectionWarning, setCollectionWarning] = useState("");
   const [selectedStops, setSelectedStops] = useState<Record<number, string>>({});
 
   const enabledCount = useMemo(
@@ -73,6 +74,7 @@ export default function HomePage() {
     setSelectedStops({});
     setCandidateError("");
     setCollectionMessage("");
+    setCollectionWarning("");
     try {
       const response = await fetch("/api/route", {
         method: "POST",
@@ -99,7 +101,7 @@ export default function HomePage() {
           if (collection.cachedAreas) parts.push(`reused ${collection.cachedAreas} cached area${collection.cachedAreas === 1 ? "" : "s"}`);
           if (collection.skippedAreas) parts.push(`${collection.skippedAreas} area${collection.skippedAreas === 1 ? "" : "s"} deferred by the request limit`);
           setCollectionMessage(parts.join(" · ") || "No new iOverlander collection was needed.");
-          if (collection.warning) setCandidateError(collection.warning);
+          if (collection.warning) setCollectionWarning(collection.warning);
         }
       } catch (cause) {
         setCandidateError(cause instanceof Error ? cause.message : "Could not load overnight suggestions.");
@@ -188,6 +190,7 @@ export default function HomePage() {
               <RouteMap coordinates={route.geometry.coordinates} days={route.days} />
             </div>
             {collectionMessage && <p className="collection-status">{collectionMessage}</p>}
+            {collectionWarning && <p className="candidate-note" role="status">{collectionWarning}</p>}
             <div className="day-list">
               {route.days.map((day) => (
                 <article className="day-card" key={day.dayNumber}>
