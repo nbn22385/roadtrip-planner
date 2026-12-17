@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { LoaderCircle, MapPin, Search, X } from "lucide-react";
+import { Crosshair, LoaderCircle, MapPin, Search, X } from "lucide-react";
 
 export type SelectedLocation = {
   label: string;
@@ -39,6 +39,7 @@ export default function LocationAutocomplete({
   value,
   onChange,
   bias,
+  allowCurrentLocation = false,
 }: {
   id: string;
   label: string;
@@ -46,12 +47,14 @@ export default function LocationAutocomplete({
   value: SelectedLocation | null;
   onChange: (location: SelectedLocation | null) => void;
   bias?: { latitude: number; longitude: number } | null;
+  allowCurrentLocation?: boolean;
 }) {
   const [query, setQuery] = useState(value?.label ?? "");
   const [results, setResults] = useState<SelectedLocation[]>([]);
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
+  const [locating, setLocating] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const requestRef = useRef(0);
 
@@ -110,6 +113,38 @@ export default function LocationAutocomplete({
     return () => document.removeEventListener("mousedown", handleOutside);
   }, []);
 
+  function useCurrentLocation() {
+    if (!navigator.geolocation) {
+      setError("Your browser does not support location access.");
+      return;
+    }
+    setLocating(true);
+    setError("");
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const location = {
+          label: "Current location",
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+        };
+        onChange(location);
+        setQuery(location.label);
+        setResults([]);
+        setOpen(false);
+        setLocating(false);
+      },
+      (cause) => {
+        setLocating(false);
+        setError(cause.code === cause.PERMISSION_DENIED
+          ? "Location access was denied. Allow location access in your browser and try again."
+          : cause.code === cause.TIMEOUT
+            ? "Your location could not be determined in time. Please try again."
+            : "Could not determine your current location. Check your device location settings.");
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
+    );
+  }
+
   function edit(next: string) {
     setQuery(next);
     setOpen(true);
@@ -138,6 +173,12 @@ export default function LocationAutocomplete({
           <button type="button" className="clear-location" aria-label={`Clear ${label.toLowerCase()}`} onClick={() => { edit(""); setResults([]); setOpen(false); }}> <X size={15} /> </button>
         ) : <Search size={15} />}
       </div>
+      {allowCurrentLocation && (
+        <button type="button" className="current-location-button" onClick={useCurrentLocation} disabled={locating}>
+          {locating ? <LoaderCircle className="spin" size={14} /> : <Crosshair size={14} />}
+          {locating ? "Finding your location…" : "Use current location"}
+        </button>
+      )}
       {open && results.length > 0 && (
         <ul className="location-suggestions" id={`${id}-suggestions`} role="listbox">
           {results.map((result, index) => (
