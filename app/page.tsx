@@ -443,7 +443,7 @@ export default function HomePage() {
                 <strong>Ready to build your itinerary?</strong>
                 <p>Select one overnight stop for each driving day. We&apos;ll route the trip through those exact locations.</p>
               </div>
-              <button className="primary-button finalize-button" disabled={finalizing || candidatesLoading || route.days.some((day) => !day.isFinalDay && !selectedStops[day.dayNumber])} onClick={() => void finalizeItinerary()}>
+              <button className="primary-button finalize-button" disabled={finalizing || candidatesLoading || Object.values(retryingDays).some(Boolean) || route.days.some((day) => !day.isFinalDay && !selectedStops[day.dayNumber])} onClick={() => void finalizeItinerary()}>
                 {finalizing ? <><LoaderCircle className="spin" size={17} /> Recalculating route…</> : <>Finalize itinerary <ArrowRight size={17} /></>}
               </button>
               {finalizeError && <p className="error-message" role="alert">{finalizeError}</p>}
