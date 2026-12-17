@@ -48,12 +48,20 @@ The API's observed `last_verified=63113904` parameter is retained from the initi
 
 Place-type normalization is intentionally conservative and keyword-based for now. Review and refine classifications as real records are imported. A listing does not prove that overnight parking is allowed; permission defaults to `unknown`.
 
+## Route planning
+
+The route form calls `POST /api/route`, which geocodes the two locations with OpenStreetMap Nominatim and requests a driving route from the public OSRM demo service. The route is displayed with Leaflet/OpenStreetMap tiles and divided into daily segments based on the selected maximum driving time.
+
+The public geocoding and routing services are suitable for an early personal-use prototype, not a production SLA. Nominatim requests are deliberately spaced to respect its public usage policy. Daily segment endpoints are estimates apportioned along the route; they are not guaranteed overnight parking locations.
+
 ## Current milestones
 
 - [x] Initial Next.js application and configurable place preferences
 - [x] Initial PostgreSQL schema for places, trips, trip days, stops, and preferences
 - [x] Bounded viewport collector with cluster subdivision and GUID deduplication
 - [x] Place import endpoint with normalization and database upsert
+- [x] Driving route calculation, interactive map, and daily driving segments
 - [ ] Verify collector behavior against the live endpoint
 - [ ] Apply schema to Neon and test persistence
-- [ ] Route calculation, interactive map, and daily candidate ranking
+- [ ] Find, score, and select overnight candidates for each daily segment
+- [ ] Persist trips and selected overnight stops
