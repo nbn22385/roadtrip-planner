@@ -88,3 +88,5 @@ button,input,select{font:inherit}
 .location-help,.location-selected,.location-error{font-size:10px;margin:6px 2px 0;color:var(--muted)}
 .location-selected{color:var(--green)}
 .location-error{color:#a13f35}
+
+.location-attribution{font-size:9px;color:#9aa39d;margin:8px 0 0}
