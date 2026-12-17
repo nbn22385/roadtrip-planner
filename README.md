@@ -1,36 +1,57 @@
 # Road Trip Planner
 
-A campervan road-trip planner that helps build day-by-day routes and choose overnight stops from iOverlander listings.
-
-## Product direction
-
-- Plan a route from a start point to a destination.
-- Break the drive into manageable days.
-- Discover 3–5 overnight-stop candidates near each day's route, while retaining manual choice.
-- Let the traveler configure preferred place types and avoid/exclude unsuitable types.
-- Keep source category, normalized place type, verification date, cost, amenities, and permission status as separate data.
+A campervan road-trip planner that builds day-by-day routes and helps compare overnight stops.
 
 ## Development
 
 Requirements: Node.js 20.9+.
 
 ```bash
+cp .env.example .env.local
 npm install
 npm run dev
 ```
 
-Then open http://localhost:3000.
+Add a Neon pooled PostgreSQL connection string as `DATABASE_URL` in `.env.local`. Never commit real credentials.
 
-## Data-source notes
+## Database
 
-The initial iOverlander research uses the viewport endpoint:
+The Drizzle schema is in `db/schema.ts`. Generate and apply migrations with:
 
-`/api/maps/viewport_places.json`
+```bash
+npm run db:generate
+npm run db:migrate
+```
 
-It returns individual `places` for sufficiently small viewports and H3 `clusters` for broader areas. The planned collector must subdivide clustered viewports, deduplicate records by `guid`, retain source fields, and link back to the original iOverlander listing.
+## iOverlander data
 
-The endpoint and its parameters were observed in a logged-in browser session. Before deploying automated collection, confirm iOverlander's current terms, access requirements, and rate limits. Do not bypass authentication or access controls. A listing does not, by itself, prove that overnight parking is permitted.
+The initial collector endpoint is `POST /api/places/collect`. It accepts a bounding box and optional categories, then recursively subdivides areas that return H3 clusters. Individual records are deduplicated by `guid`; unresolved cluster areas and request limits are reported rather than silently discarded.
 
-## Current status
+Example request body:
 
-The initial application foundation is being established. Route calculation, live iOverlander collection, candidate scoring, and saved trips are subsequent milestones.
+```json
+{
+  "south": 29.5,
+  "west": -82.75,
+  "north": 29.75,
+  "east": -82.5,
+  "categories": ["Wild Camping", "Informal Campsite"],
+  "maxDepth": 4,
+  "maxRequests": 80
+}
+```
+
+The collector uses the viewport endpoint observed during manual inspection of a logged-in browser session. Its server-side availability is not yet confirmed. If the endpoint requires a session, the collector reports the HTTP failure; it does not attempt to bypass authentication or access controls. Confirm iOverlander's terms and rate limits before running large collections.
+
+The API's observed `last_verified=63113904` parameter is retained from the initial investigation and should be validated against current site behavior.
+
+A listing does not prove that overnight parking is allowed. The application stores permission as a separate field and defaults it to `unknown`.
+
+## Current milestones
+
+- [x] Initial Next.js application and configurable place preferences
+- [x] Initial PostgreSQL schema for places, trips, trip days, stops, and preferences
+- [x] Bounded viewport collector with cluster subdivision and GUID deduplication
+- [ ] Verify collector behavior against the live endpoint
+- [ ] Persist imported places to Neon
+- [ ] Route calculation, interactive map, and daily candidate ranking
