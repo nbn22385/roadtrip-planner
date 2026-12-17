@@ -59,8 +59,9 @@ button,input,select{font:inherit}
 .map-loading{height:390px;display:grid;place-items:center;background:#edf1ec;color:var(--muted);font-size:13px;border-radius:12px}
 .route-marker{background:var(--green);border:3px solid white;border-radius:50%;box-shadow:0 1px 5px #0005}
 .route-marker span{display:block;width:100%;height:100%}
-.day-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:16px}
-.day-card{border:1px solid var(--line);border-radius:11px;padding:15px}
+.day-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));grid-auto-rows:1fr;align-items:stretch;gap:12px;margin-top:16px}
+.day-card{height:100%;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:11px;padding:15px}
+.day-card .candidate-list{flex:1}
 .day-number{display:flex;align-items:center;gap:7px;color:var(--green);font-size:10px;font-weight:800;letter-spacing:.8px}
 .day-distance{display:flex;justify-content:space-between;align-items:baseline;margin:13px 0}
 .day-distance strong{font:700 17px Manrope,sans-serif}
