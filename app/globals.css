@@ -9,12 +9,8 @@ button,input,select{font:inherit}
 .brand-mark{height:34px;width:34px;border-radius:11px;background:var(--green);color:white;display:grid;place-items:center}
 .brand-light{font-weight:500;color:#849089}
 .topbar-note{font-size:12px;color:var(--muted)}
-.page-content{max-width:1120px;margin:0 auto;padding:64px 28px 28px}
-.intro{margin-bottom:34px}
-.eyebrow,.section-kicker{font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--green)}
-.intro h1{font:800 clamp(36px,5vw,54px)/1.08 Manrope,sans-serif;letter-spacing:-2.6px;margin:14px 0}
-.intro h1 span{color:var(--green)}
-.intro p{color:var(--muted);font-size:15px;margin:0}
+.page-content{max-width:1120px;margin:0 auto;padding:32px 28px 28px}
+.section-kicker{font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--green)}
 .planner-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
 .panel{background:#fff;border:1px solid var(--line);border-radius:17px;padding:27px;box-shadow:0 8px 30px #263c2c08}
 .panel-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:27px}
@@ -50,7 +46,7 @@ button,input,select{font:inherit}
 .preference-footnote svg{flex-shrink:0}
 .footer{text-align:center;color:#9aa39d;font-size:10px;padding:30px 0 10px}
 .footer span{padding:0 7px;color:var(--amber)}
-@media(max-width:760px){.page-content{padding:42px 17px 20px}.planner-grid{grid-template-columns:1fr}.topbar{height:62px}.topbar-note{display:none}.panel{padding:22px}.intro h1{letter-spacing:-1.7px}}
+@media(max-width:760px){.page-content{padding:42px 17px 20px}.planner-grid{grid-template-columns:1fr}.topbar{height:62px}.topbar-note{display:none}.panel{padding:22px}}
 
 .route-results{margin-top:24px;background:#fff;border:1px solid var(--line);border-radius:17px;padding:27px;box-shadow:0 8px 30px #263c2c08}
 .results-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:18px}
