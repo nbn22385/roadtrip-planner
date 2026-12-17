@@ -102,7 +102,13 @@ export default function HomePage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ days: routeResult.days, preferences, radiusMiles: 45, includePaid }),
         });
-        const suggestionData = await suggestionResponse.json() as { days?: Array<{ dayNumber: number; candidates: OvernightCandidate[] }>; error?: string; detail?: string; collection?: { provider: string; areasChecked: number; placesImported: number; warnings: string[] } };
+        const suggestionBody = await suggestionResponse.text();
+        let suggestionData: { days?: Array<{ dayNumber: number; candidates: OvernightCandidate[] }>; error?: string; detail?: string; collection?: { provider: string; areasChecked: number; placesImported: number; warnings: string[] } };
+        try {
+          suggestionData = JSON.parse(suggestionBody) as typeof suggestionData;
+        } catch {
+          throw new Error(`Overnight search returned an unexpected server response (HTTP ${suggestionResponse.status}). The route was calculated, but nearby places could not be loaded. Try again shortly.`);
+        }
         if (!suggestionResponse.ok) {
           const message = suggestionData.detail
             ? `${suggestionData.error ?? "Could not load overnight suggestions."} (${suggestionData.detail})`
