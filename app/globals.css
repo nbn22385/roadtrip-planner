@@ -76,3 +76,15 @@ button,input,select{font:inherit}
 .spin{animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:600px){.route-results{padding:18px}.results-heading{align-items:flex-start;flex-direction:column}.route-total{text-align:left}.map-frame,.map-loading{height:300px}}
+
+.location-field{position:relative}
+.location-field .field-wrap{position:relative}
+.clear-location{border:0;background:transparent;color:#87938b;padding:4px;display:grid;place-items:center;cursor:pointer}
+.location-suggestions{position:absolute;z-index:30;top:calc(100% - 1px);left:0;right:0;margin:0;padding:5px;list-style:none;background:#fff;border:1px solid #dfe6df;border-radius:0 0 10px 10px;box-shadow:0 12px 24px #20382b18;max-height:260px;overflow:auto}
+.location-suggestions li{margin:0;padding:0}
+.location-suggestions button{width:100%;border:0;background:transparent;padding:10px 9px;display:flex;align-items:flex-start;gap:9px;text-align:left;color:var(--ink);font-size:12px;line-height:1.45;border-radius:6px;cursor:pointer}
+.location-suggestions button:hover,.location-suggestions button:focus-visible{background:#f0f5f0;outline:0}
+.location-suggestions svg{flex-shrink:0;color:var(--green);margin-top:1px}
+.location-help,.location-selected,.location-error{font-size:10px;margin:6px 2px 0;color:var(--muted)}
+.location-selected{color:var(--green)}
+.location-error{color:#a13f35}
