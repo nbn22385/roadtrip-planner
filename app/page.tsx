@@ -91,7 +91,7 @@ export default function HomePage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ days: routeResult.days, preferences, radiusMiles: 45 }),
         });
-        const suggestionData = await suggestionResponse.json() as { days?: Array<{ dayNumber: number; candidates: OvernightCandidate[] }>; error?: string; detail?: string; collection?: { collectedAreas: number; cachedAreas: number; resumedAreas: number; skippedAreas: number; requests: number; placesFound: number; unresolvedClusters: number; pendingAreas: number; warning: string | null } };
+        const suggestionData = await suggestionResponse.json() as { days?: Array<{ dayNumber: number; candidates: OvernightCandidate[] }>; error?: string; detail?: string; collection?: { collectedAreas: number; cachedAreas: number; resumedAreas: number; skippedAreas: number; requests: number; placesFound: number; unresolvedClusters: number; pendingAreas: number; warning: string | null; failureReason: string | null } };
         if (!suggestionResponse.ok) {
           const message = suggestionData.detail
             ? `${suggestionData.error ?? "Could not load overnight suggestions."} (${suggestionData.detail})`
@@ -108,6 +108,7 @@ export default function HomePage() {
           if (collection.placesFound) parts.push(`found ${collection.placesFound} place record${collection.placesFound === 1 ? "" : "s"}`);
           if (collection.unresolvedClusters) parts.push(`${collection.unresolvedClusters} clustered place(s) still unresolved`);
           if (collection.pendingAreas) parts.push(`${collection.pendingAreas} sub-area(s) queued for the next search`);
+          if (collection.failureReason) setCandidateError(`iOverlander collection detail: ${collection.failureReason}`);
           if (collection.skippedAreas) parts.push(`${collection.skippedAreas} area${collection.skippedAreas === 1 ? "" : "s"} deferred by the request limit`);
           setCollectionMessage(parts.join(" · ") || "No new iOverlander collection was needed.");
           if (collection.warning) setCollectionWarning(collection.warning);
