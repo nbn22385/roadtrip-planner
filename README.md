@@ -12,7 +12,7 @@ npm install
 npm run dev
 ```
 
-Add a Neon pooled PostgreSQL connection string as `DATABASE_URL` in `.env.local`. Never commit real credentials.
+Add a Neon pooled PostgreSQL connection string as `DATABASE_URL` in `.env.local`. Optionally set `PHOTON_API_URL` to override the default `https://photon.komoot.io/api/` endpoint. Never commit real credentials.
 
 ## Database
 
@@ -50,9 +50,9 @@ Place-type normalization is intentionally conservative and keyword-based for now
 
 ## Route planning
 
-The route form calls `POST /api/route`, which geocodes the two locations with OpenStreetMap Nominatim and requests a driving route from the public OSRM demo service. The route is displayed with Leaflet/OpenStreetMap tiles and divided into daily segments based on the selected maximum driving time.
+The route form uses Photon (OpenStreetMap-based) for debounced location suggestions through `GET /api/geocode`. Select a suggestion to store its label and coordinates; `POST /api/route` sends those coordinates directly to the public OSRM demo service rather than geocoding the text again. The route is displayed with Leaflet/OpenStreetMap tiles and divided into daily segments based on the selected maximum driving time.
 
-The public geocoding and routing services are suitable for an early personal-use prototype, not a production SLA. Nominatim requests are deliberately spaced to respect its public usage policy. Daily segment endpoints are estimates apportioned along the route; they are not guaranteed overnight parking locations.
+The default Photon endpoint is the public Komoot demo service. It is intended for reasonable, occasional use and has no availability guarantee; configure `PHOTON_API_URL` to point to another Photon instance if needed. Search requests are debounced, limited to six suggestions, and briefly cached by the Next.js server. The public OSRM demo is also suitable for an early prototype, not a production SLA. Add OpenStreetMap attribution wherever map/geocoding data is displayed. Daily segment endpoints are estimates apportioned along the route; they are not guaranteed overnight parking locations.
 
 ## Current milestones
 
@@ -63,5 +63,5 @@ The public geocoding and routing services are suitable for an early personal-use
 - [x] Driving route calculation, interactive map, and daily driving segments
 - [ ] Verify collector behavior against the live endpoint
 - [ ] Apply schema to Neon and test persistence
-- [ ] Find, score, and select overnight candidates for each daily segment
+- [x] Photon location autocomplete with coordinate-based route requests\n- [ ] Find, score, and select overnight candidates for each daily segment
 - [ ] Persist trips and selected overnight stops
