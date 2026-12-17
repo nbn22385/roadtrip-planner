@@ -191,3 +191,25 @@ button,input,select{font:inherit}
 .theme-picker select{border:0;outline:0;background:transparent;color:var(--ink);font-size:11px;font-weight:700;cursor:pointer}
 .topbar{gap:12px}
 @media(max-width:600px){.theme-picker{padding:6px}.theme-picker select{max-width:68px;font-size:10px}}
+
+.overnight-search-banner{display:flex;align-items:center;gap:13px;margin:14px 0;padding:16px 18px;border:1px solid #b8d1bf;border-radius:11px;background:#eff7f0;color:var(--green)}
+.overnight-search-banner>svg{flex-shrink:0}
+.overnight-search-banner div{display:flex;flex-direction:column;gap:4px}
+.overnight-search-banner strong{font-size:13px;font-weight:800}
+.overnight-search-banner span{font-size:11px;line-height:1.5;color:var(--muted)}
+.day-searching{display:flex;align-items:center;gap:8px;margin-top:12px;padding:12px 10px;border-radius:8px;background:#f0f6f1;color:var(--green);font-size:10px;line-height:1.5}
+.day-searching svg{flex-shrink:0}
+.day-search-failed{margin-top:10px;padding:11px;border:1px solid #e9c6c1;border-radius:8px;background:#fff7f5}
+.day-search-failed p{margin:0;color:#9b4a40;font-size:10px;line-height:1.5}
+.retry-search-button{display:inline-flex;align-items:center;gap:6px;margin-top:9px;padding:7px 10px;border:1px solid #d7a7a0;border-radius:7px;background:#fff;color:#91463d;font-size:10px;font-weight:800;cursor:pointer}
+.retry-search-button:hover{background:#fff0ed}
+:root[data-theme="dark"] .overnight-search-banner,:root[data-theme="dark"] .day-searching{background:#263b2d;border-color:#49614f}
+:root[data-theme="dark"] .day-search-failed{background:#382725;border-color:#70443d}
+:root[data-theme="dark"] .day-search-failed p{color:#e6aaa0}
+:root[data-theme="dark"] .retry-search-button{background:#382725;border-color:#70443d;color:#f0b6ac}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .overnight-search-banner,:root:not([data-theme="light"]) .day-searching{background:#263b2d;border-color:#49614f}
+  :root:not([data-theme="light"]) .day-search-failed{background:#382725;border-color:#70443d}
+  :root:not([data-theme="light"]) .day-search-failed p{color:#e6aaa0}
+  :root:not([data-theme="light"]) .retry-search-button{background:#382725;border-color:#70443d;color:#f0b6ac}
+}
