@@ -3,8 +3,9 @@
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, MapPin, SlidersHorizontal, TentTree, Route, Clock3, LoaderCircle, Navigation, CalendarDays } from "lucide-react";
-import { DEFAULT_PREFERENCES, PLACE_TYPES, type PreferenceLevel } from "@/lib/preferences";\nimport LocationAutocomplete, { type SelectedLocation } from "./location-autocomplete";
+import { ArrowRight, SlidersHorizontal, TentTree, Route, Clock3, LoaderCircle, Navigation, CalendarDays } from "lucide-react";
+import { DEFAULT_PREFERENCES, PLACE_TYPES, type PreferenceLevel } from "@/lib/preferences";
+import LocationAutocomplete, { type SelectedLocation } from "./location-autocomplete";
 
 const RouteMap = dynamic(() => import("./route-map"), {
   ssr: false,
@@ -35,8 +36,8 @@ function formatDuration(minutes: number) {
 }
 
 export default function HomePage() {
-  const [start, setStart] = useState("Orlando, FL");
-  const [destination, setDestination] = useState("");
+  const [start, setStart] = useState<SelectedLocation | null>(null);
+  const [destination, setDestination] = useState<SelectedLocation | null>(null);
   const [maxHours, setMaxHours] = useState(4);
   const [preferences, setPreferences] = useState(DEFAULT_PREFERENCES);
   const [showAllTypes, setShowAllTypes] = useState(false);
@@ -96,11 +97,10 @@ export default function HomePage() {
               <div><div className="section-kicker">01 / THE ROUTE</div><h2>Where are you headed?</h2></div>
               <div className="heading-icon"><Route size={20} /></div>
             </div>
-            <label className="field-label" htmlFor="start">STARTING POINT</label>
-            <div className="field-wrap"><MapPin size={17} /><input id="start" value={start} onChange={(e) => setStart(e.target.value)} placeholder="City, address, or landmark" /></div>
+            <LocationAutocomplete id="start" label="STARTING POINT" value={start} onChange={setStart} placeholder="Search city, address, or landmark" />
             <div className="route-connector"><span /></div>
-            <label className="field-label" htmlFor="destination">DESTINATION</label>
-            <div className="field-wrap"><MapPin size={17} /><input id="destination" value={destination} onChange={(e) => setDestination(e.target.value)} placeholder="Where do you want to go?" onKeyDown={(e) => { if (e.key === "Enter" && start.trim() && destination.trim() && !loading) void planRoute(); }} /></div>
+            <p className="location-attribution">Location search by Photon · OpenStreetMap contributors</p>
+            <LocationAutocomplete id="destination" label="DESTINATION" value={destination} onChange={setDestination} bias={start} placeholder="Search where you want to go" />
             <div className="drive-limit">
               <div><Clock3 size={17} /><span>Max driving per day</span></div>
               <strong>{maxHours} hours</strong>
