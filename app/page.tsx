@@ -218,7 +218,7 @@ export default function HomePage() {
       if (!response.ok) throw new Error(data.detail ? (data.error ?? "Search failed") + " (" + data.detail + ")" : data.error ?? "Search failed. Please retry.");
       const found = data.days?.find((item) => item.dayNumber === day.dayNumber);
       setCandidates((current) => ({ ...current, [day.dayNumber]: found?.candidates ?? [] }));
-      if (data.collection?.warnings.length) throw new Error(data.collection.warnings.join(" "));
+      if (data.collection?.warnings.length && !(found?.candidates.length)) throw new Error(data.collection.warnings.join(" "));
       setDaySearchErrors((current) => ({ ...current, [day.dayNumber]: "" }));
       setCollectionMessage("Retried Day " + day.dayNumber + " using " + (data.collection?.provider ?? "OpenStreetMap / Overpass") + ".");
     } catch (cause) {
@@ -237,7 +237,6 @@ export default function HomePage() {
     setCandidates({});
     setSelectedStops({});
     setVisibleCounts({});
-    setCandidateError("");
     setDaySearchErrors({});
     setRetryingDays({});
     setCandidatesLoading(false);
@@ -394,7 +393,7 @@ export default function HomePage() {
               <RouteMap coordinates={route.geometry.coordinates} days={route.days} candidates={Object.fromEntries(Object.entries(candidates).map(([day, items]) => [day, items.slice(0, visibleCounts[Number(day)] ?? 5)]))} selectedStops={selectedStops} onCandidateSelect={chooseStop} />
             </div>
             {candidatesLoading && <div className="overnight-search-banner" role="status"><LoaderCircle className="spin" size={20} /><div><strong>Finding overnight destinations</strong><span>Searching nearby areas for each driving day. This can take a little while.</span></div></div>}
-            {collectionMessage && <p className="collection-status">{collectionMessage}</p>
+            {collectionMessage && <p className="collection-status">{collectionMessage}</p>}
             {collectionWarning && <p className="candidate-note" role="status">{collectionWarning}</p>}
             <div className="day-list">
               {route.days.map((day) => (
