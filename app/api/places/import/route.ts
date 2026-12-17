@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const db = getDb();
-    const rows = parsed.data.places.map((place) => ({
+    const mappedRows = parsed.data.places.map((place) => ({
       guid: place.guid,
       name: place.name,
       category: place.category,
@@ -46,6 +46,7 @@ export async function POST(request: NextRequest) {
       sourceUpdatedAt: place.verified_at ? new Date(place.verified_at) : null,
     }));
 
+    const rows = [...new Map(mappedRows.map((row) => [row.guid, row])).values()];
     let imported = 0;
     for (let offset = 0; offset < rows.length; offset += 100) {
       const batch = rows.slice(offset, offset + 100);
@@ -68,7 +69,7 @@ export async function POST(request: NextRequest) {
       imported += batch.length;
     }
 
-    return NextResponse.json({ imported, uniqueInPayload: new Set(rows.map((row) => row.guid)).size });
+    return NextResponse.json({ imported, uniqueInPayload: rows.length });
   } catch (error) {
     return NextResponse.json({
       error: "Could not save places to the database",
