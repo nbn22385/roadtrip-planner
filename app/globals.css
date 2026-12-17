@@ -102,3 +102,5 @@ button,input,select{font:inherit}
 .candidate-main small{font-size:9px;line-height:1.4;color:var(--muted)}
 .candidate-item>a{font-size:9px;color:var(--green);white-space:nowrap;text-decoration:none}
 .permission-note{grid-column:1/-1;padding-left:22px;font-size:9px;color:#98794b}
+
+.collection-status{margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:11px;line-height:1.5;background:#f8faf8}
