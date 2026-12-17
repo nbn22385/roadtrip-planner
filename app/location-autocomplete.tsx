@@ -17,6 +17,7 @@ type PhotonFeature = {
     housenumber?: string;
     city?: string;
     district?: string;
+    locality?: string;
     state?: string;
     postcode?: string;
     osm_value?: string;
@@ -25,7 +26,7 @@ type PhotonFeature = {
 
 function featureLabel(properties: NonNullable<PhotonFeature["properties"]>) {
   const street = [properties.housenumber, properties.street].filter(Boolean).join(" ");
-  const locality = properties.city ?? properties.district;
+  const locality = properties.city ?? properties.locality ?? properties.district;
   const parts = [properties.name, street, locality, properties.state]
     .filter((part, index, all): part is string => Boolean(part) && all.indexOf(part) === index);
   return parts.join(", ");
