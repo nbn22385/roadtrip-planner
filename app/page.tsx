@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, SlidersHorizontal, TentTree, Route, Clock3, LoaderCircle, Navigation, CalendarDays } from "lucide-react";
+import { ArrowRight, SlidersHorizontal, TentTree, Route, Clock3, LoaderCircle, Navigation, CalendarDays, Bookmark, Map, Smartphone } from "lucide-react";
 import { DEFAULT_PREFERENCES, PLACE_TYPES, type PreferenceLevel } from "@/lib/preferences";
 import LocationAutocomplete, { type SelectedLocation } from "./location-autocomplete";
 
@@ -42,6 +42,17 @@ type OvernightCandidate = {
   score: number; cost: string | null; sourceUrl: string;
 };
 
+type SavedTrip = { id: string; name: string; savedAt: string; start: SelectedLocation; destination: SelectedLocation; maxHours: number; preferences: typeof DEFAULT_PREFERENCES; includePaid: boolean; route: RouteResult; candidates: Record<number, OvernightCandidate[]>; selectedStops: Record<number, string>; finalizedItinerary: FinalizedItinerary | null; };
+
+function navigationUrls(start: { latitude: number; longitude: number }, end: { latitude: number; longitude: number }) {
+  const origin = `${start.latitude},${start.longitude}`;
+  const destination = `${end.latitude},${end.longitude}`;
+  return {
+    google: `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}&travelmode=driving`,
+    apple: `https://maps.apple.com/?saddr=${encodeURIComponent(origin)}&daddr=${encodeURIComponent(destination)}&dirflg=d`,
+  };
+}
+
 function formatDuration(minutes: number) {
   const hours = Math.floor(minutes / 60);
   const remaining = minutes % 60;
@@ -68,12 +79,65 @@ export default function HomePage() {
   const [finalizedItinerary, setFinalizedItinerary] = useState<FinalizedItinerary | null>(null);
   const [finalizing, setFinalizing] = useState(false);
   const [finalizeError, setFinalizeError] = useState("");
+  const [savedTrips, setSavedTrips] = useState<SavedTrip[]>([]);
+  const [savedTripMessage, setSavedTripMessage] = useState("");
+  const [savedTripName, setSavedTripName] = useState("");
+  const [showSavedTrips, setShowSavedTrips] = useState(false);
   const finalizedRef = useRef<HTMLElement | null>(null);
   const routeResultsRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (route) routeResultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [route]);
+
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem("roadtrip-planner-saved-trips");
+      if (stored) setSavedTrips(JSON.parse(stored) as SavedTrip[]);
+    } catch { /* Ignore unavailable or invalid local saves. */ }
+  }, []);
+
+  function saveCurrentTrip() {
+    if (!route || !start || !destination) return;
+    const defaultName = `${start.label.split(",")[0]} to ${destination.label.split(",")[0]}`;
+    const trip: SavedTrip = {
+      id: crypto.randomUUID(), name: savedTripName.trim() || defaultName,
+      savedAt: new Date().toISOString(), start, destination, maxHours,
+      preferences, includePaid, route, candidates, selectedStops, finalizedItinerary,
+    };
+    const updated = [trip, ...savedTrips].slice(0, 30);
+    setSavedTrips(updated);
+    try {
+      window.localStorage.setItem("roadtrip-planner-saved-trips", JSON.stringify(updated));
+      setSavedTripMessage("Trip saved on this device.");
+      setSavedTripName("");
+    } catch {
+      setSavedTripMessage("Could not save this trip. Your browser may be out of storage space.");
+    }
+  }
+
+  function loadSavedTrip(trip: SavedTrip) {
+    setStart(trip.start);
+    setDestination(trip.destination);
+    setMaxHours(trip.maxHours);
+    setPreferences(trip.preferences);
+    setIncludePaid(trip.includePaid);
+    setRoute(trip.route);
+    setCandidates(trip.candidates);
+    setSelectedStops(trip.selectedStops);
+    setFinalizedItinerary(trip.finalizedItinerary);
+    setCandidateError("");
+    setFinalizeError("");
+    setShowSavedTrips(false);
+    setSavedTripMessage(`Loaded “${trip.name}”. You can change stops and finalize it again.`);
+    window.setTimeout(() => routeResultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
+  }
+
+  function deleteSavedTrip(id: string) {
+    const updated = savedTrips.filter((trip) => trip.id !== id);
+    setSavedTrips(updated);
+    window.localStorage.setItem("roadtrip-planner-saved-trips", JSON.stringify(updated));
+  }
 
   const enabledCount = useMemo(
     () => Object.values(preferences).filter((level) => level !== "exclude").length,
@@ -192,9 +256,24 @@ export default function HomePage() {
           <span>roadtrip<span className="brand-light">planner</span></span>
         </Link>
         <span className="topbar-note">A better way to find your next stop</span>
+        <button className="saved-trips-toggle" onClick={() => setShowSavedTrips((value) => !value)}>
+          <Bookmark size={15} /> Saved trips{savedTrips.length ? ` (${savedTrips.length})` : ""}
+        </button>
       </header>
 
       <div className="page-content">
+        {showSavedTrips && (
+          <section className="saved-trips-panel">
+            <div className="saved-trips-heading"><strong>Your saved trips</strong><button className="text-button" onClick={() => setShowSavedTrips(false)}>Close</button></div>
+            {savedTrips.length === 0 ? <p>No saved trips on this device yet. Plan a route and save it to return to it later.</p> : savedTrips.map((trip) => (
+              <div className="saved-trip-row" key={trip.id}>
+                <button className="saved-trip-load" onClick={() => loadSavedTrip(trip)}><strong>{trip.name}</strong><small>{new Date(trip.savedAt).toLocaleDateString()} · {trip.finalizedItinerary ? "Finalized itinerary" : "Route in progress"}</small></button>
+                <button className="saved-trip-delete" aria-label={`Delete ${trip.name}`} onClick={() => deleteSavedTrip(trip.id)}>Delete</button>
+              </div>
+            ))}
+          </section>
+        )}
+
         <section className="planner-grid">
           <div className="panel route-panel">
             <div className="panel-heading">
@@ -330,8 +409,17 @@ export default function HomePage() {
                   <div className="day-distance"><strong>{leg.distanceMiles.toLocaleString()} mi</strong><span>{formatDuration(leg.driveMinutes)} driving</span></div>
                   <div className="final-stop-name"><Navigation size={15} /><strong>{leg.stopName}</strong></div>
                   <small className="final-stop-caption">{leg.isFinalDay ? "Destination" : "Selected overnight stop"}</small>
+                  <div className="navigation-actions">
+                    <a href={navigationUrls(leg.start, leg.end).google} target="_blank" rel="noreferrer"><Map size={14} /> Google Maps</a>
+                    <a href={navigationUrls(leg.start, leg.end).apple} target="_blank" rel="noreferrer"><Smartphone size={14} /> Apple Maps</a>
+                  </div>
                 </article>
               ))}
+            </div>
+            <div className="save-trip-panel">
+              <div><strong>Save this trip</strong><p>Keep the route and selected stops so you can return and edit them later on this device.</p></div>
+              <div className="save-trip-controls"><input aria-label="Trip name" placeholder={`${start?.label.split(",")[0] ?? "My"} to ${destination?.label.split(",")[0] ?? "destination"}`} value={savedTripName} onChange={(event) => setSavedTripName(event.target.value)} /><button className="primary-button save-trip-button" onClick={saveCurrentTrip}><Bookmark size={15} /> Save trip</button></div>
+              {savedTripMessage && <p className="saved-trip-message" role="status">{savedTripMessage}</p>}
             </div>
             <p className="route-disclaimer">These daily distances and times are recalculated between your selected stops using OSRM. Overnight permission and site availability are not verified; confirm with the property before staying.</p>
           </section>
