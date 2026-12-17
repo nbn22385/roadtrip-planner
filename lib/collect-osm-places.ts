@@ -23,7 +23,7 @@ export async function collectOsmPlaces(db: ReturnType<typeof getDb>, days: Array
     const campground = tags.tourism === "camp_site" || tags.tourism === "caravan_site", fee = (tags.fee ?? "").toLowerCase();
     const rest = tags.highway === "rest_area" || tags.highway === "services", fuel = tags.amenity === "fuel";
     const chain = chainPattern.test(name + " " + (tags.brand ?? "") + " " + (tags.operator ?? ""));
-    if (!(rest || fuel || (campground && (fee === "no" || includePaid)) || (chain && (tags.amenity === "restaurant" || tags.leisure === "fitness_centre" || tags.shop === "department_store")))) return [];
+    if (!(rest || fuel || (campground && (fee === "no" || includePaid)) || (chain && (tags.amenity === "restaurant" || tags.leisure === "fitness_centre" || ["department_store","supermarket","sports"].includes(tags.shop ?? ""))))) return [];
     const type = campground ? (fee === "no" ? "public-campground" : "private-campground") : normalizePlaceType(name,[tags.amenity,tags.highway,tags.leisure,tags.shop].filter(Boolean).join(" "));
     const sourceUrl = "https://www.openstreetmap.org/" + el.type + "/" + el.id;
     const amenities = ["toilets","shower","drinking_water","internet_access","electricity"].filter((key) => tags[key]).map((key) => key + ": " + tags[key]);
