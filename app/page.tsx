@@ -84,6 +84,12 @@ export default function HomePage() {
     setPreferences((current) => ({ ...current, [id]: level }));
   }
 
+  function chooseStop(dayNumber: number, guid: string) {
+    setSelectedStops((current) => ({ ...current, [dayNumber]: guid }));
+    setFinalizedItinerary(null);
+    setFinalizeError("");
+  }
+
   async function finalizeItinerary() {
     if (!route) return;
     const requiredDays = route.days.filter((day) => !day.isFinalDay);
@@ -92,15 +98,15 @@ export default function HomePage() {
       setFinalizeError(`Choose an overnight stop for Day ${missingDay.dayNumber} before finalizing.`);
       return;
     }
-    const stops = requiredDays.map((day) => {
-      const candidate = (candidates[day.dayNumber] ?? []).find((item) => item.guid === selectedStops[day.dayNumber]);
-      if (!candidate) throw new Error(`The selected stop for Day ${day.dayNumber} is no longer available. Please select it again.`);
-      return { label: candidate.name, latitude: candidate.latitude, longitude: candidate.longitude };
-    });
     setFinalizing(true);
     setFinalizeError("");
     setFinalizedItinerary(null);
     try {
+      const stops = requiredDays.map((day) => {
+        const candidate = (candidates[day.dayNumber] ?? []).find((item) => item.guid === selectedStops[day.dayNumber]);
+        if (!candidate) throw new Error(`The selected stop for Day ${day.dayNumber} is no longer available. Please select it again.`);
+        return { label: candidate.name, latitude: candidate.latitude, longitude: candidate.longitude };
+      });
       const response = await fetch("/api/itinerary/route", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -247,7 +253,7 @@ export default function HomePage() {
               <div className="route-total"><strong>{route.distanceMiles.toLocaleString()} mi</strong><span>{formatDuration(route.durationMinutes)} driving</span></div>
             </div>
             <div className="map-frame">
-              <RouteMap coordinates={route.geometry.coordinates} days={route.days} candidates={Object.fromEntries(Object.entries(candidates).map(([day, items]) => [day, items.slice(0, visibleCounts[Number(day)] ?? 5)]))} selectedStops={selectedStops} onCandidateSelect={(dayNumber, guid) => setSelectedStops((current) => ({ ...current, [dayNumber]: guid }))} />
+              <RouteMap coordinates={route.geometry.coordinates} days={route.days} candidates={Object.fromEntries(Object.entries(candidates).map(([day, items]) => [day, items.slice(0, visibleCounts[Number(day)] ?? 5)]))} selectedStops={selectedStops} onCandidateSelect={chooseStop} />
             </div>
             {collectionMessage && <p className="collection-status">{collectionMessage}</p>}
             {collectionWarning && <p className="candidate-note" role="status">{collectionWarning}</p>}
@@ -271,7 +277,7 @@ export default function HomePage() {
                           type="radio"
                           name={"overnight-" + day.dayNumber}
                           checked={selectedStops[day.dayNumber] === candidate.guid}
-                          onChange={() => { setSelectedStops((current) => ({ ...current, [day.dayNumber]: candidate.guid })); setFinalizedItinerary(null); setFinalizeError(""); }}
+                          onChange={() => chooseStop(day.dayNumber, candidate.guid)}
                         />
                         <span className="candidate-main">
                           <strong><span className="candidate-index">{index + 1}</span>{candidate.name}</strong>
