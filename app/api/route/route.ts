@@ -4,9 +4,15 @@ import { z } from "zod";
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
+const locationSchema = z.object({
+  label: z.string().trim().min(2).max(300),
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+});
+
 const schema = z.object({
-  start: z.string().trim().min(2).max(200),
-  destination: z.string().trim().min(2).max(200),
+  start: locationSchema,
+  destination: locationSchema,
   maxDriveMinutes: z.number().int().min(60).max(600),
 });
 
@@ -22,22 +28,6 @@ function distanceMeters(a: Coordinate, b: Coordinate) {
   const dLon = radians(b[0] - a[0]);
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
   return 6371000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
-}
-
-async function geocode(query: string): Promise<GeocodedPoint> {
-  const url = new URL("https://nominatim.openstreetmap.org/search");
-  url.searchParams.set("q", query);
-  url.searchParams.set("format", "jsonv2");
-  url.searchParams.set("limit", "1");
-  const response = await fetch(url, {
-    headers: { Accept: "application/json", "User-Agent": "RoadtripPlanner/0.1 (personal trip planning)" },
-    cache: "no-store",
-    signal: AbortSignal.timeout(10000),
-  });
-  if (!response.ok) throw new Error(`Geocoding service returned HTTP ${response.status}`);
-  const results = await response.json() as Array<{ lat: string; lon: string; display_name: string }>;
-  if (!results.length) throw new Error(`Could not find “${query}”. Try a more specific city, address, or landmark.`);
-  return { label: results[0].display_name, latitude: Number(results[0].lat), longitude: Number(results[0].lon) };
 }
 
 function pointAtDistance(points: RoutePoint[], target: number): Coordinate {
@@ -60,14 +50,12 @@ function pointAtDistance(points: RoutePoint[], target: number): Coordinate {
 export async function POST(request: NextRequest) {
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ error: "Enter a starting point, destination, and valid daily driving limit." }, { status: 400 });
+    return NextResponse.json({ error: "Choose a starting point and destination from the location suggestions, then set a valid daily driving limit." }, { status: 400 });
   }
 
   try {
-    // Nominatim's public service asks clients to keep requests to one per second.
-    const start = await geocode(parsed.data.start);
-    await new Promise((resolve) => setTimeout(resolve, 1100));
-    const destination = await geocode(parsed.data.destination);
+    const start = parsed.data.start;
+    const destination = parsed.data.destination;
     const routeUrl = new URL(`https://router.project-osrm.org/route/v1/driving/${start.longitude},${start.latitude};${destination.longitude},${destination.latitude}`);
     routeUrl.searchParams.set("overview", "full");
     routeUrl.searchParams.set("geometries", "geojson");
