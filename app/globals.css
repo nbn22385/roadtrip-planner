@@ -104,3 +104,7 @@ button,input,select{font:inherit}
 .permission-note{grid-column:1/-1;padding-left:22px;font-size:9px;color:#98794b}
 
 .collection-status{margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:11px;line-height:1.5;background:#f8faf8}
+
+
+.paid-toggle { display: flex; align-items: center; gap: 0.6rem; margin: 0.75rem 0 1rem; color: var(--muted, #64748b); font-size: 0.9rem; }
+.paid-toggle input { accent-color: var(--accent, #2563eb); width: 1rem; height: 1rem; }
