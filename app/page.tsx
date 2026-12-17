@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, SlidersHorizontal, TentTree, Route, Clock3, LoaderCircle, Navigation, CalendarDays } from "lucide-react";
 import { DEFAULT_PREFERENCES, PLACE_TYPES, type PreferenceLevel } from "@/lib/preferences";
@@ -59,6 +59,11 @@ export default function HomePage() {
   const [collectionWarning, setCollectionWarning] = useState("");
   const [selectedStops, setSelectedStops] = useState<Record<number, string>>({});
   const [visibleCounts, setVisibleCounts] = useState<Record<number, number>>({});
+  const routeResultsRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (route) routeResultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [route]);
 
   const enabledCount = useMemo(
     () => Object.values(preferences).filter((level) => level !== "exclude").length,
@@ -185,7 +190,7 @@ export default function HomePage() {
         </section>
 
         {route && (
-          <section className="route-results">
+          <section className="route-results" ref={routeResultsRef}>
             <div className="results-heading">
               <div><div className="section-kicker">03 / YOUR JOURNEY</div><h2>{route.start.label.split(",").slice(0, 2).join(",")} to {route.destination.label.split(",").slice(0, 2).join(",")}</h2></div>
               <div className="route-total"><strong>{route.distanceMiles.toLocaleString()} mi</strong><span>{formatDuration(route.durationMinutes)} driving</span></div>
