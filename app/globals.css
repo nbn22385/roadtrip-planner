@@ -108,3 +108,9 @@ button,input,select{font:inherit}
 
 .paid-toggle { display: flex; align-items: center; gap: 0.6rem; margin: 0.75rem 0 1rem; color: var(--muted, #64748b); font-size: 0.9rem; }
 .paid-toggle input { accent-color: var(--accent, #2563eb); width: 1rem; height: 1rem; }
+
+.candidate-map-marker{display:grid;place-items:center;border:2px solid #fff;border-radius:50%;background:#668b75;color:#fff;font-size:11px;font-weight:800;box-shadow:0 2px 7px #0005;transition:transform .15s,background .15s}
+.candidate-map-marker-selected{background:#d18a28;outline:3px solid #f5d7a5;transform:scale(1.12);z-index:1000}
+.candidate-index{display:inline-grid;place-items:center;width:17px;height:17px;margin-right:6px;border-radius:50%;background:#e7eee8;color:var(--green);font-size:9px;vertical-align:1px}
+.candidate-selected .candidate-index{background:var(--green);color:#fff}
+.candidate-more{align-self:flex-start;padding:7px 0}
