@@ -212,7 +212,7 @@ export default function HomePage() {
   }
 
   async function retryDaySearch(day: RouteResult["days"][number]) {
-    if (!route || day.isFinalDay) return;
+    if (!route || day.isFinalDay || candidatesLoading || Object.values(retryingDays).some(Boolean)) return;
     setRetryingDays((current) => ({ ...current, [day.dayNumber]: true }));
     setDaySearchErrors((current) => ({ ...current, [day.dayNumber]: "" }));
     try {
@@ -232,6 +232,12 @@ export default function HomePage() {
     } finally {
       setRetryingDays((current) => ({ ...current, [day.dayNumber]: false }));
     }
+  }
+
+  async function searchNextDay() {
+    if (!route || candidatesLoading || Object.values(retryingDays).some(Boolean)) return;
+    const nextDay = route.days.find((day) => !day.isFinalDay && !searchedDays[day.dayNumber]);
+    if (nextDay) await retryDaySearch(nextDay);
   }
 
   async function planRoute() {
@@ -308,6 +314,12 @@ export default function HomePage() {
       setLoading(false);
     }
   }
+
+  const overnightDays = route?.days.filter((day) => !day.isFinalDay) ?? [];
+  const searchedCount = overnightDays.filter((day) => searchedDays[day.dayNumber]).length;
+  const remainingCount = overnightDays.length - searchedCount;
+  const nextUnsearchedDay = overnightDays.find((day) => !searchedDays[day.dayNumber]);
+  const searchInProgress = candidatesLoading || Object.values(retryingDays).some(Boolean);
 
   return (
     <main className="app-shell">
@@ -407,6 +419,13 @@ export default function HomePage() {
               <RouteMap coordinates={route.geometry.coordinates} days={route.days} candidates={Object.fromEntries(Object.entries(candidates).map(([day, items]) => [day, items.slice(0, visibleCounts[Number(day)] ?? 5)]))} selectedStops={selectedStops} onCandidateSelect={chooseStop} />
             </div>
             {candidatesLoading && <div className="overnight-search-banner" role="status"><LoaderCircle className="spin" size={20} /><div><strong>Finding overnight destinations</strong><span>Searching the first overnight area only. You can search the remaining days when you’re ready.</span></div></div>}
+            {overnightDays.length > 0 && (
+              <section className="search-progress" aria-label="Overnight search progress">
+                <div className="search-progress-heading"><div><strong>Overnight search progress</strong><span>{searchedCount} of {overnightDays.length} areas searched</span></div><strong className="search-progress-count">{Math.round((searchedCount / overnightDays.length) * 100)}%</strong></div>
+                <div className="search-progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={overnightDays.length} aria-valuenow={searchedCount}><span style={{ width: `${(searchedCount / overnightDays.length) * 100}%` }} /></div>
+                <div className="search-progress-footer"><span>{remainingCount} {remainingCount === 1 ? "day" : "days"} remaining</span>{nextUnsearchedDay ? <button className="retry-search-button" disabled={searchInProgress} onClick={() => void searchNextDay()}>{searchInProgress ? <><LoaderCircle className="spin" size={14} /> Searching…</> : <>Search next day · Day {nextUnsearchedDay.dayNumber} <ArrowRight size={14} /></>}</button> : <span className="search-complete">All overnight areas searched</span>}</div>
+              </section>
+            )}
             {collectionMessage && <p className="collection-status">{collectionMessage}</p>}
             {collectionWarning && <p className="candidate-note" role="status">{collectionWarning}</p>}
             <div className="day-list">
@@ -420,7 +439,7 @@ export default function HomePage() {
                   </div>
                   {!day.isFinalDay && (
                 <div className="candidate-list">
-                  {retryingDays[day.dayNumber] ? <div className="day-searching" role="status"><LoaderCircle className="spin" size={16} /><span>Searching Day {day.dayNumber} for overnight destinations…</span></div> : daySearchErrors[day.dayNumber] ? <div className="day-search-failed"><p>{daySearchErrors[day.dayNumber]}</p><button className="retry-search-button" onClick={() => void retryDaySearch(day)}><ArrowRight size={14} /> Retry Day {day.dayNumber}</button></div> : !searchedDays[day.dayNumber] ? <div className="day-search-prompt"><p>Search this area when you’re ready. Only one day is searched per request.</p><button className="retry-search-button" disabled={candidatesLoading || Object.values(retryingDays).some(Boolean)} onClick={() => void retryDaySearch(day)}><ArrowRight size={14} /> Search Day {day.dayNumber}</button></div> : (candidates[day.dayNumber] ?? []).length === 0 ? (
+                  {retryingDays[day.dayNumber] ? <div className="day-searching" role="status"><LoaderCircle className="spin" size={16} /><span>Searching Day {day.dayNumber} for overnight destinations…</span></div> : daySearchErrors[day.dayNumber] ? <div className="day-search-failed"><p>{daySearchErrors[day.dayNumber]}</p><button className="retry-search-button" disabled={searchInProgress} onClick={() => void retryDaySearch(day)}><ArrowRight size={14} /> Retry Day {day.dayNumber}</button></div> : !searchedDays[day.dayNumber] ? <div className="day-search-prompt"><p>Search this area when you’re ready. Only one day is searched per request.</p><button className="retry-search-button" disabled={searchInProgress} onClick={() => void retryDaySearch(day)}><ArrowRight size={14} /> Search Day {day.dayNumber}</button></div> : (candidates[day.dayNumber] ?? []).length === 0 ? (
                     <p className="candidate-note">No matching overnight places were returned within 45 miles of this day’s estimated endpoint. The current OpenStreetMap search has limited coverage, so this does not mean there are no suitable places nearby.</p>
                   ) : (candidates[day.dayNumber] ?? []).slice(0, visibleCounts[day.dayNumber] ?? 5).map((candidate, index) => (
                     <div className={"candidate-item " + (selectedStops[day.dayNumber] === candidate.guid ? "candidate-selected" : "")} key={candidate.guid}>
