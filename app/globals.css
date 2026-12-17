@@ -90,3 +90,15 @@ button,input,select{font:inherit}
 .location-error{color:#a13f35}
 
 .location-attribution{font-size:9px;color:#9aa39d;margin:8px 0 0}
+
+
+.candidate-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.candidate-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fcfdfb}
+.candidate-selected{border-color:#7e9d88;background:#f2f7f2}
+.candidate-choice{display:flex;align-items:flex-start;gap:8px;min-width:0;cursor:pointer}
+.candidate-choice input{margin:3px 0 0;accent-color:var(--green);flex-shrink:0}
+.candidate-main{display:flex;flex-direction:column;gap:4px;min-width:0}
+.candidate-main strong{font-size:11px;color:var(--ink)}
+.candidate-main small{font-size:9px;line-height:1.4;color:var(--muted)}
+.candidate-item>a{font-size:9px;color:var(--green);white-space:nowrap;text-decoration:none}
+.permission-note{grid-column:1/-1;padding-left:22px;font-size:9px;color:#98794b}
