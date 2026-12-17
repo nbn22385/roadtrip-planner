@@ -17,6 +17,18 @@ export const places = pgTable("places", {
   sourceUpdatedAt: timestamp("source_updated_at", { withTimezone: true }),
 });
 
+export const collectionAreas = pgTable("collection_areas", {
+  id: text("id").primaryKey(),
+  south: real("south").notNull(),
+  west: real("west").notNull(),
+  north: real("north").notNull(),
+  east: real("east").notNull(),
+  categories: jsonb("categories").$type<string[]>().notNull(),
+  complete: boolean("complete").notNull().default(false),
+  requestCount: integer("request_count").notNull().default(0),
+  collectedAt: timestamp("collected_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const trips = pgTable("trips", {
   id: uuid("id").defaultRandom().primaryKey(),
   name: text("name").notNull(),
