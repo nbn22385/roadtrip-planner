@@ -111,3 +111,16 @@ button,input,select{font:inherit}
 .candidate-index{display:inline-grid;place-items:center;width:17px;height:17px;margin-right:6px;border-radius:50%;background:#e7eee8;color:var(--green);font-size:9px;vertical-align:1px}
 .candidate-selected .candidate-index{background:var(--green);color:#fff}
 .candidate-more{align-self:flex-start;padding:7px 0}
+
+
+.finalize-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,260px);gap:12px 22px;align-items:center;margin-top:18px;padding:17px;border:1px solid #dce7de;border-radius:11px;background:#f7faf7}
+.finalize-panel>div>strong{font:700 14px Manrope,sans-serif;color:var(--ink)}
+.finalize-panel p{font-size:11px;line-height:1.5;color:var(--muted);margin:5px 0 0}
+.finalize-button{height:44px}
+.finalize-panel .error-message{grid-column:1/-1;margin:0}
+.finalized-results{scroll-margin-top:18px}
+.finalized-day-list{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.final-stop-name{display:flex;align-items:flex-start;gap:7px;margin-top:4px;font-size:11px;line-height:1.45;color:var(--green)}
+.final-stop-name svg{flex-shrink:0;margin-top:1px}
+.final-stop-caption{margin:5px 0 0 22px;color:var(--muted);font-size:9px}
+@media(max-width:600px){.finalize-panel{grid-template-columns:1fr}.finalize-button{width:100%}}
