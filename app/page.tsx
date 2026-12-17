@@ -206,7 +206,7 @@ export default function HomePage() {
                   {!day.isFinalDay && (
                 <div className="candidate-list">
                   {candidateError ? <p className="candidate-note">{candidateError}</p> : (candidates[day.dayNumber] ?? []).length === 0 ? (
-                    <p className="candidate-note">No matching overnight places found within 45 miles of this day’s estimated endpoint. Try adjusting your preferences or enabling paid campgrounds.</p>
+                    <p className="candidate-note">{collectionWarning ? "The overnight-place lookup was incomplete because one or more OpenStreetMap providers failed. Try planning again in a moment; no results does not mean there are no suitable places nearby." : "No matching overnight places were returned within 45 miles of this day’s estimated endpoint. The current OpenStreetMap search has limited coverage, so this does not mean there are no suitable places nearby."}</p>
                   ) : (candidates[day.dayNumber] ?? []).map((candidate) => (
                     <div className={"candidate-item " + (selectedStops[day.dayNumber] === candidate.guid ? "candidate-selected" : "")} key={candidate.guid}>
                       <label className="candidate-choice">
