@@ -29,7 +29,7 @@ function splitBounds(bounds: Bounds): Bounds[] {
   return [
     { south: bounds.south, west: bounds.west, north: midLat, east: midLon },
     { south: bounds.south, west: midLon, north: midLat, east: bounds.east },
-    { south: midLat, west: bounds.west, north: bounds.east === midLon ? bounds.north : bounds.north, east: midLon },
+    { south: midLat, west: bounds.west, north: bounds.north, east: midLon },
     { south: midLat, west: midLon, north: bounds.north, east: bounds.east },
   ];
 }
