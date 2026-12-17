@@ -42,7 +42,7 @@ type OvernightCandidate = {
   score: number; cost: string | null; sourceUrl: string;
 };
 
-type SavedTrip = { id: string; name: string; savedAt: string; start: SelectedLocation; destination: SelectedLocation; maxHours: number; preferences: typeof DEFAULT_PREFERENCES; includePaid: boolean; route: RouteResult; candidates: Record<number, OvernightCandidate[]>; selectedStops: Record<number, string>; finalizedItinerary: FinalizedItinerary | null; };
+type SavedTrip = { id: string; name: string; savedAt: string; start: SelectedLocation; destination: SelectedLocation; minHours: number; maxHours: number; preferences: typeof DEFAULT_PREFERENCES; includePaid: boolean; route: RouteResult; candidates: Record<number, OvernightCandidate[]>; selectedStops: Record<number, string>; finalizedItinerary: FinalizedItinerary | null; };
 
 function navigationUrls(start: { latitude: number; longitude: number }, end: { latitude: number; longitude: number }) {
   const origin = `${start.latitude},${start.longitude}`;
@@ -62,6 +62,7 @@ function formatDuration(minutes: number) {
 export default function HomePage() {
   const [start, setStart] = useState<SelectedLocation | null>(null);
   const [destination, setDestination] = useState<SelectedLocation | null>(null);
+  const [minHours, setMinHours] = useState(3);
   const [maxHours, setMaxHours] = useState(4);
   const [preferences, setPreferences] = useState(DEFAULT_PREFERENCES);
   const [showAllTypes, setShowAllTypes] = useState(false);
@@ -119,7 +120,7 @@ export default function HomePage() {
     const defaultName = `${start.label.split(",")[0]} to ${destination.label.split(",")[0]}`;
     const trip: SavedTrip = {
       id: crypto.randomUUID(), name: savedTripName.trim() || defaultName,
-      savedAt: new Date().toISOString(), start, destination, maxHours,
+      savedAt: new Date().toISOString(), start, destination, minHours, maxHours,
       preferences, includePaid, route, candidates, selectedStops, finalizedItinerary,
     };
     const updated = [trip, ...savedTrips].slice(0, 30);
@@ -136,6 +137,7 @@ export default function HomePage() {
   function loadSavedTrip(trip: SavedTrip) {
     setStart(trip.start);
     setDestination(trip.destination);
+    setMinHours(trip.minHours ?? 3);
     setMaxHours(trip.maxHours);
     setPreferences(trip.preferences);
     setIncludePaid(trip.includePaid);
@@ -221,7 +223,7 @@ export default function HomePage() {
       const response = await fetch("/api/route", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ start, destination, maxDriveMinutes: Math.round(maxHours * 60) }),
+        body: JSON.stringify({ start, destination, minDriveMinutes: Math.round(minHours * 60), maxDriveMinutes: Math.round(maxHours * 60) }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Could not calculate this route.");
@@ -310,15 +312,18 @@ export default function HomePage() {
             <p className="location-attribution">Location search by Photon · OpenStreetMap contributors</p>
             <LocationAutocomplete id="destination" label="DESTINATION" value={destination} onChange={setDestination} bias={start} placeholder="Search where you want to go" />
             <div className="drive-limit">
-              <div><Clock3 size={17} /><span>Max driving per day</span></div>
-              <strong>{maxHours} hours</strong>
+              <div><Clock3 size={17} /><span>Daily driving range</span></div>
+              <strong>{minHours}–{maxHours} hours</strong>
             </div>
-            <input className="range" type="range" min="2" max="10" step="0.5" value={maxHours} onChange={(e) => setMaxHours(Number(e.target.value))} aria-label="Maximum driving hours per day" />
+            <label className="drive-range-label">Minimum preferred</label>
+            <input className="range" type="range" min="2" max="10" step="0.5" value={minHours} onChange={(e) => setMinHours(Math.min(Number(e.target.value), maxHours))} aria-label="Minimum preferred driving hours per day" />
+            <label className="drive-range-label">Maximum per day</label>
+            <input className="range" type="range" min="2" max="10" step="0.5" value={maxHours} onChange={(e) => setMaxHours(Math.max(Number(e.target.value), minHours))} aria-label="Maximum driving hours per day" />
             <button className="primary-button" disabled={!start || !destination || loading} onClick={() => void planRoute()}>
               {loading ? <><LoaderCircle className="spin" size={17} /> Calculating route…</> : <>Plan my route <ArrowRight size={17} /></>}
             </button>
             {error && <p className="error-message" role="alert">{error}</p>}
-            <p className="hint">Daily driving time is an estimate based on the selected route.</p>
+            <p className="hint">The planner aims for days within this range. The final day may be shorter.</p>
           </div>
 
           <div className="panel preference-panel">
