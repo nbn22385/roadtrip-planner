@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { ArrowRight, MapPin, SlidersHorizontal, TentTree, Route, Clock3 } from "lucide-react";
 import { DEFAULT_PREFERENCES, PLACE_TYPES, type PreferenceLevel } from "@/lib/preferences";
 
@@ -23,10 +24,10 @@ export default function HomePage() {
   return (
     <main className="app-shell">
       <header className="topbar">
-        <a className="brand" href="/" aria-label="Roadtrip Planner home">
+        <Link className="brand" href="/" aria-label="Roadtrip Planner home">
           <span className="brand-mark"><Route size={19} /></span>
           <span>roadtrip<span className="brand-light">planner</span></span>
-        </a>
+        </Link>
         <span className="topbar-note">A better way to find your next stop</span>
       </header>
 
