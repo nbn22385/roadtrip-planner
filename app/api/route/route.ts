@@ -64,10 +64,10 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const [start, destination] = await Promise.all([
-      geocode(parsed.data.start),
-      geocode(parsed.data.destination),
-    ]);
+    // Nominatim's public service asks clients to keep requests to one per second.
+    const start = await geocode(parsed.data.start);
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+    const destination = await geocode(parsed.data.destination);
     const routeUrl = new URL(`https://router.project-osrm.org/route/v1/driving/${start.longitude},${start.latitude};${destination.longitude},${destination.latitude}`);
     routeUrl.searchParams.set("overview", "full");
     routeUrl.searchParams.set("geometries", "geojson");
