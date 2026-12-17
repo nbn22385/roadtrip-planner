@@ -63,5 +63,13 @@ The default Photon endpoint is the public Komoot demo service. It is intended fo
 - [x] Driving route calculation, interactive map, and daily driving segments
 - [ ] Verify collector behavior against the live endpoint
 - [ ] Apply schema to Neon and test persistence
-- [x] Photon location autocomplete with coordinate-based route requests\n- [ ] Find, score, and select overnight candidates for each daily segment
+- [x] Photon location autocomplete with coordinate-based route requests\n- [x] Search imported places near each day's estimated endpoint and rank by preference and distance
+- [ ] Expand place collection to the route corridor and refine candidate ranking using road-network detours
 - [ ] Persist trips and selected overnight stops
+
+
+## Overnight suggestions
+
+After route calculation, the app calls `POST /api/places/suggest` for each non-final day. It searches the imported `places` table within 45 straight-line miles of that day's estimated endpoint, excludes place types set to `exclude`, and ranks the remaining results using the configured preference level and distance. Up to five candidates are shown per day, with source links, verification dates, and amenities when available. Choosing a candidate is currently an in-page selection only; trip persistence and road-network detour calculations are later steps.
+
+This feature only searches records already imported into Neon. It does not automatically collect iOverlander data. Run the bounded collector for the relevant geographic areas and import its results before expecting suggestions. Candidate proximity is measured from the estimated daily endpoint, not along the road network, and a listing does not establish overnight permission.
