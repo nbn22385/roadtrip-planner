@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, SlidersHorizontal, TentTree, Route, Clock3, LoaderCircle, Navigation, CalendarDays, Bookmark, Map, Smartphone } from "lucide-react";
+import { ArrowRight, SlidersHorizontal, TentTree, Route, Clock3, LoaderCircle, Navigation, CalendarDays, Bookmark, Map, Smartphone, Sun, Moon, Monitor } from "lucide-react";
 import { DEFAULT_PREFERENCES, PLACE_TYPES, type PreferenceLevel } from "@/lib/preferences";
 import LocationAutocomplete, { type SelectedLocation } from "./location-autocomplete";
 
@@ -83,6 +83,7 @@ export default function HomePage() {
   const [savedTripMessage, setSavedTripMessage] = useState("");
   const [savedTripName, setSavedTripName] = useState("");
   const [showSavedTrips, setShowSavedTrips] = useState(false);
+  const [theme, setTheme] = useState<"system" | "light" | "dark">("system");
   const finalizedRef = useRef<HTMLElement | null>(null);
   const routeResultsRef = useRef<HTMLElement | null>(null);
 
@@ -96,6 +97,22 @@ export default function HomePage() {
       if (stored) setSavedTrips(JSON.parse(stored) as SavedTrip[]);
     } catch { /* Ignore unavailable or invalid local saves. */ }
   }, []);
+
+  useEffect(() => {
+    const storedTheme = window.localStorage.getItem("roadtrip-planner-theme");
+    if (storedTheme === "light" || storedTheme === "dark" || storedTheme === "system") {
+      setTheme(storedTheme);
+      document.documentElement.dataset.theme = storedTheme;
+    } else {
+      document.documentElement.dataset.theme = "system";
+    }
+  }, []);
+
+  function changeTheme(nextTheme: "system" | "light" | "dark") {
+    setTheme(nextTheme);
+    document.documentElement.dataset.theme = nextTheme;
+    window.localStorage.setItem("roadtrip-planner-theme", nextTheme);
+  }
 
   function saveCurrentTrip() {
     if (!route || !start || !destination) return;
@@ -256,6 +273,14 @@ export default function HomePage() {
           <span>roadtrip<span className="brand-light">planner</span></span>
         </Link>
         <span className="topbar-note">A better way to find your next stop</span>
+        <label className="theme-picker" aria-label="Color theme">
+          {theme === "light" ? <Sun size={14} /> : theme === "dark" ? <Moon size={14} /> : <Monitor size={14} />}
+          <select value={theme} onChange={(event) => changeTheme(event.target.value as "system" | "light" | "dark")} aria-label="Choose color theme">
+            <option value="system">System</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </label>
         <button className="saved-trips-toggle" onClick={() => setShowSavedTrips((value) => !value)}>
           <Bookmark size={15} /> Saved trips{savedTrips.length ? ` (${savedTrips.length})` : ""}
         </button>
