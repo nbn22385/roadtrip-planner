@@ -361,7 +361,7 @@ export default function HomePage() {
               <div><div className="section-kicker">01 / THE ROUTE</div><h2>Where are you headed?</h2></div>
               <div className="heading-icon"><Route size={20} /></div>
             </div>
-            <LocationAutocomplete id="start" label="STARTING POINT" value={start} onChange={setStart} placeholder="Search city, address, or landmark" />
+            <LocationAutocomplete id="start" label="STARTING POINT" value={start} onChange={setStart} allowCurrentLocation placeholder="Search city, address, or landmark" />
             <div className="route-connector"><span /></div>
             <p className="location-attribution">Location search by Photon · OpenStreetMap contributors</p>
             <LocationAutocomplete id="destination" label="DESTINATION" value={destination} onChange={setDestination} bias={start} placeholder="Search where you want to go" />
