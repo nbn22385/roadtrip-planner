@@ -23,11 +23,12 @@ npm run db:generate
 npm run db:migrate
 ```
 
-## iOverlander data
+## iOverlander data flow
 
-The initial collector endpoint is `POST /api/places/collect`. It accepts a bounding box and optional categories, then recursively subdivides areas that return H3 clusters. Individual records are deduplicated by `guid`; unresolved cluster areas and request limits are reported rather than silently discarded.
+1. `POST /api/places/collect` accepts a bounding box and optional categories, then recursively subdivides areas that return H3 clusters. Records are deduplicated by `guid`; unresolved cluster areas and request limits are reported.
+2. Send the returned `places` array to `POST /api/places/import` to validate, normalize, and upsert records into PostgreSQL.
 
-Example request body:
+Example collection request:
 
 ```json
 {
@@ -45,13 +46,14 @@ The collector uses the viewport endpoint observed during manual inspection of a 
 
 The API's observed `last_verified=63113904` parameter is retained from the initial investigation and should be validated against current site behavior.
 
-A listing does not prove that overnight parking is allowed. The application stores permission as a separate field and defaults it to `unknown`.
+Place-type normalization is intentionally conservative and keyword-based for now. Review and refine classifications as real records are imported. A listing does not prove that overnight parking is allowed; permission defaults to `unknown`.
 
 ## Current milestones
 
 - [x] Initial Next.js application and configurable place preferences
 - [x] Initial PostgreSQL schema for places, trips, trip days, stops, and preferences
 - [x] Bounded viewport collector with cluster subdivision and GUID deduplication
+- [x] Place import endpoint with normalization and database upsert
 - [ ] Verify collector behavior against the live endpoint
-- [ ] Persist imported places to Neon
+- [ ] Apply schema to Neon and test persistence
 - [ ] Route calculation, interactive map, and daily candidate ranking
