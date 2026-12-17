@@ -4,7 +4,7 @@ import { MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap } from "reac
 import L from "leaflet";
 import { useEffect } from "react";
 
-type Day = { dayNumber: number; end: { latitude: number; longitude: number }; driveMinutes: number; isFinalDay: boolean };
+type Day = { dayNumber: number; end: { latitude: number; longitude: number }; driveMinutes: number; isFinalDay: boolean; stopName?: string };
 type Candidate = { guid: string; name: string; latitude: number; longitude: number };
 type Props = {
   coordinates: [number, number][];
@@ -54,7 +54,7 @@ export default function RouteMap({ coordinates, days, candidates, selectedStops,
       <Polyline positions={line} pathOptions={{ color: "#315e4b", weight: 5, opacity: 0.85 }} />
       {days.map((day) => (
         <Marker key={day.dayNumber} position={[day.end.latitude, day.end.longitude]} icon={markerIcon}>
-          <Tooltip direction="top">Day {day.dayNumber} · {Math.floor(day.driveMinutes / 60)}h {day.driveMinutes % 60}m</Tooltip>
+          <Tooltip direction="top">{day.stopName ?? (day.isFinalDay ? "Destination" : `Day ${day.dayNumber} stop`)} · {Math.floor(day.driveMinutes / 60)}h {day.driveMinutes % 60}m</Tooltip>
         </Marker>
       ))}
       {days.filter((day) => !day.isFinalDay).flatMap((day) => (candidates[day.dayNumber] ?? []).map((candidate, index) => {
