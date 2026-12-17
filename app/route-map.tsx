@@ -10,7 +10,10 @@ type Props = { coordinates: [number, number][]; days: Day[] };
 function FitRoute({ coordinates }: { coordinates: [number, number][] }) {
   const map = useMap();
   useEffect(() => {
-    if (coordinates.length) map.fitBounds(coordinates.map(([longitude, latitude]) => [latitude, longitude]), { padding: [35, 35] });
+    if (coordinates.length) {
+      const bounds: [number, number][] = coordinates.map(([longitude, latitude]) => [latitude, longitude]);
+      map.fitBounds(bounds, { padding: [35, 35] });
+    }
   }, [map, coordinates]);
   return null;
 }
