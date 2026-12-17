@@ -57,6 +57,7 @@ export default function HomePage() {
   const [collectionMessage, setCollectionMessage] = useState("");
   const [collectionWarning, setCollectionWarning] = useState("");
   const [selectedStops, setSelectedStops] = useState<Record<number, string>>({});
+  const [visibleCounts, setVisibleCounts] = useState<Record<number, number>>({});
 
   const enabledCount = useMemo(
     () => Object.values(preferences).filter((level) => level !== "exclude").length,
@@ -73,6 +74,7 @@ export default function HomePage() {
     setRoute(null);
     setCandidates({});
     setSelectedStops({});
+    setVisibleCounts({});
     setCandidateError("");
     setCollectionMessage("");
     setCollectionWarning("");
@@ -190,7 +192,7 @@ export default function HomePage() {
               <div className="route-total"><strong>{route.distanceMiles.toLocaleString()} mi</strong><span>{formatDuration(route.durationMinutes)} driving</span></div>
             </div>
             <div className="map-frame">
-              <RouteMap coordinates={route.geometry.coordinates} days={route.days} />
+              <RouteMap coordinates={route.geometry.coordinates} days={route.days} candidates={Object.fromEntries(Object.entries(candidates).map(([day, items]) => [day, items.slice(0, visibleCounts[Number(day)] ?? 5)]))} selectedStops={selectedStops} onCandidateSelect={(dayNumber, guid) => setSelectedStops((current) => ({ ...current, [dayNumber]: guid }))} />
             </div>
             {collectionMessage && <p className="collection-status">{collectionMessage}</p>}
             {collectionWarning && <p className="candidate-note" role="status">{collectionWarning}</p>}
@@ -207,7 +209,7 @@ export default function HomePage() {
                 <div className="candidate-list">
                   {candidateError ? <p className="candidate-note">{candidateError}</p> : (candidates[day.dayNumber] ?? []).length === 0 ? (
                     <p className="candidate-note">{collectionWarning ? "The overnight-place lookup was incomplete because one or more OpenStreetMap providers failed. Try planning again in a moment; no results does not mean there are no suitable places nearby." : "No matching overnight places were returned within 45 miles of this day’s estimated endpoint. The current OpenStreetMap search has limited coverage, so this does not mean there are no suitable places nearby."}</p>
-                  ) : (candidates[day.dayNumber] ?? []).map((candidate) => (
+                  ) : (candidates[day.dayNumber] ?? []).slice(0, visibleCounts[day.dayNumber] ?? 5).map((candidate, index) => (
                     <div className={"candidate-item " + (selectedStops[day.dayNumber] === candidate.guid ? "candidate-selected" : "")} key={candidate.guid}>
                       <label className="candidate-choice">
                         <input
@@ -217,7 +219,7 @@ export default function HomePage() {
                           onChange={() => setSelectedStops((current) => ({ ...current, [day.dayNumber]: candidate.guid }))}
                         />
                         <span className="candidate-main">
-                          <strong>{candidate.name}</strong>
+                          <strong><span className="candidate-index">{index + 1}</span>{candidate.name}</strong>
                           <small>{candidate.category} · {candidate.distanceMiles} mi from estimated endpoint{candidate.cost ? " · " + candidate.cost : ""}</small>
                           <small>{candidate.verifiedAt ? "Verified " + new Date(candidate.verifiedAt).toLocaleDateString() : "Verification date unavailable"} · {candidate.amenities.length ? candidate.amenities.join(", ") : "No amenities listed"}</small>
                         </span>
@@ -226,6 +228,14 @@ export default function HomePage() {
                       {candidate.overnightPermission !== "confirmed" && <span className="permission-note">Overnight permission not confirmed</span>}
                     </div>
                   ))}
+                  {(candidates[day.dayNumber] ?? []).length > (visibleCounts[day.dayNumber] ?? 5) && (
+                    <button className="text-button candidate-more" onClick={() => setVisibleCounts((current) => ({ ...current, [day.dayNumber]: Math.min((current[day.dayNumber] ?? 5) + 5, (candidates[day.dayNumber] ?? []).length) }))}>
+                      Show {Math.min(5, (candidates[day.dayNumber] ?? []).length - (visibleCounts[day.dayNumber] ?? 5))} more options ({(candidates[day.dayNumber] ?? []).length - (visibleCounts[day.dayNumber] ?? 5)} remaining)
+                    </button>
+                  )}
+                  {(visibleCounts[day.dayNumber] ?? 5) > 5 && (
+                    <button className="text-button candidate-more" onClick={() => setVisibleCounts((current) => ({ ...current, [day.dayNumber]: 5 }))}>Show fewer options</button>
+                  )}
                 </div>
               )}
                 </article>
