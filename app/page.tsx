@@ -28,6 +28,13 @@ type RouteResult = {
   }>;
   routingProvider: string;
 };
+type OvernightCandidate = {
+  guid: string; name: string; category: string; normalizedType: string;
+  latitude: number; longitude: number; country: string | null;
+  verifiedAt: string | null; amenities: string[]; openStatus: string | null;
+  overnightPermission: string; distanceMiles: number; preference: PreferenceLevel;
+  score: number; cost: string | null; sourceUrl: string;
+};
 
 function formatDuration(minutes: number) {
   const hours = Math.floor(minutes / 60);
@@ -44,6 +51,9 @@ export default function HomePage() {
   const [route, setRoute] = useState<RouteResult | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [candidates, setCandidates] = useState<Record<number, OvernightCandidate[]>>({});
+  const [candidateError, setCandidateError] = useState("");
+  const [selectedStops, setSelectedStops] = useState<Record<number, string>>({});
 
   const enabledCount = useMemo(
     () => Object.values(preferences).filter((level) => level !== "exclude").length,
@@ -58,6 +68,9 @@ export default function HomePage() {
     setLoading(true);
     setError("");
     setRoute(null);
+    setCandidates({});
+    setSelectedStops({});
+    setCandidateError("");
     try {
       const response = await fetch("/api/route", {
         method: "POST",
@@ -66,7 +79,20 @@ export default function HomePage() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Could not calculate this route.");
-      setRoute(result as RouteResult);
+      const routeResult = result as RouteResult;
+      setRoute(routeResult);
+      try {
+        const suggestionResponse = await fetch("/api/places/suggest", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ days: routeResult.days, preferences, radiusMiles: 45 }),
+        });
+        const suggestionData = await suggestionResponse.json() as { days?: Array<{ dayNumber: number; candidates: OvernightCandidate[] }>; error?: string };
+        if (!suggestionResponse.ok) throw new Error(suggestionData.error ?? "Could not load overnight suggestions.");
+        setCandidates(Object.fromEntries((suggestionData.days ?? []).map((day) => [day.dayNumber, day.candidates])));
+      } catch (cause) {
+        setCandidateError(cause instanceof Error ? cause.message : "Could not load overnight suggestions.");
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not calculate this route.");
     } finally {
@@ -159,7 +185,31 @@ export default function HomePage() {
                     <Navigation size={15} />
                     <span>{day.isFinalDay ? "Arrive at destination" : "Suggested overnight area"}</span>
                   </div>
-                  {!day.isFinalDay && <p className="candidate-note">Overnight place suggestions will appear here in the next step.</p>}
+                  {!day.isFinalDay && (
+                <div className="candidate-list">
+                  {candidateError ? <p className="candidate-note">{candidateError}</p> : (candidates[day.dayNumber] ?? []).length === 0 ? (
+                    <p className="candidate-note">No imported places found within 45 miles of this day’s estimated endpoint. Import iOverlander places for this area to see options.</p>
+                  ) : (candidates[day.dayNumber] ?? []).map((candidate) => (
+                    <div className={"candidate-item " + (selectedStops[day.dayNumber] === candidate.guid ? "candidate-selected" : "")} key={candidate.guid}>
+                      <label className="candidate-choice">
+                        <input
+                          type="radio"
+                          name={"overnight-" + day.dayNumber}
+                          checked={selectedStops[day.dayNumber] === candidate.guid}
+                          onChange={() => setSelectedStops((current) => ({ ...current, [day.dayNumber]: candidate.guid }))}
+                        />
+                        <span className="candidate-main">
+                          <strong>{candidate.name}</strong>
+                          <small>{candidate.category} · {candidate.distanceMiles} mi from estimated endpoint</small>
+                          <small>{candidate.verifiedAt ? "Verified " + new Date(candidate.verifiedAt).toLocaleDateString() : "Verification date unavailable"} · {candidate.amenities.length ? candidate.amenities.join(", ") : "No amenities listed"}</small>
+                        </span>
+                      </label>
+                      <a href={candidate.sourceUrl} target="_blank" rel="noreferrer">iOverlander ↗</a>
+                      {candidate.overnightPermission !== "confirmed" && <span className="permission-note">Overnight permission not confirmed</span>}
+                    </div>
+                  ))}
+                </div>
+              )}
                 </article>
               ))}
             </div>
