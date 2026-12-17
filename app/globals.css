@@ -217,3 +217,15 @@ button,input,select{font:inherit}
 .day-search-prompt{margin-top:10px;padding:11px;border:1px dashed var(--line);border-radius:8px;background:var(--white)}
 .day-search-prompt p{margin:0;color:var(--muted);font-size:10px;line-height:1.5}
 .day-search-prompt .retry-search-button:disabled{opacity:.5;cursor:wait}
+
+.search-progress{margin:14px 0 18px;padding:15px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);display:flex;flex-direction:column;gap:11px}
+.search-progress-heading,.search-progress-footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.search-progress-heading>div{display:flex;flex-direction:column;gap:3px}
+.search-progress-heading strong{font-size:13px;color:var(--text)}
+.search-progress-heading span,.search-progress-footer>span{font-size:11px;color:var(--muted)}
+.search-progress-heading .search-progress-count{font-size:12px;color:var(--accent)}
+.search-progress-track{height:7px;border-radius:99px;background:var(--line);overflow:hidden}
+.search-progress-track span{display:block;height:100%;border-radius:99px;background:#16a36a;transition:width .2s ease}
+.search-progress-footer .retry-search-button{margin:0}
+.search-complete{font-size:11px;color:#16a36a;font-weight:650}
+@media(max-width:560px){.search-progress-footer{align-items:flex-start;flex-direction:column}.search-progress-footer .retry-search-button{width:100%;justify-content:center}}
