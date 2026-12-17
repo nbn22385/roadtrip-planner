@@ -74,7 +74,6 @@ export default function HomePage() {
   const [retryingDays, setRetryingDays] = useState<Record<number, boolean>>({});
   const [daySearchErrors, setDaySearchErrors] = useState<Record<number, string>>({});
   const [candidates, setCandidates] = useState<Record<number, OvernightCandidate[]>>({});
-  const [candidateError, setCandidateError] = useState("");
   const [collectionMessage, setCollectionMessage] = useState("");
   const [collectionWarning, setCollectionWarning] = useState("");
   const [selectedStops, setSelectedStops] = useState<Record<number, string>>({});
@@ -147,7 +146,6 @@ export default function HomePage() {
     setCandidates(trip.candidates);
     setSelectedStops(trip.selectedStops);
     setFinalizedItinerary(trip.finalizedItinerary);
-    setCandidateError("");
     setFinalizeError("");
     setShowSavedTrips(false);
     setSavedTripMessage(`Loaded “${trip.name}”. You can change stops and finalize it again.`);
@@ -287,7 +285,6 @@ export default function HomePage() {
         }
       } catch (cause) {
         const message = cause instanceof Error ? cause.message : "Could not load overnight suggestions.";
-        setCandidateError(message);
         setDaySearchErrors(Object.fromEntries(routeResult.days.filter((day) => !day.isFinalDay).map((day) => [day.dayNumber, message])));
       } finally {
         setCandidatesLoading(false);
