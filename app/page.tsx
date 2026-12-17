@@ -53,6 +53,7 @@ export default function HomePage() {
   const [loading, setLoading] = useState(false);
   const [candidates, setCandidates] = useState<Record<number, OvernightCandidate[]>>({});
   const [candidateError, setCandidateError] = useState("");
+  const [collectionMessage, setCollectionMessage] = useState("");
   const [selectedStops, setSelectedStops] = useState<Record<number, string>>({});
 
   const enabledCount = useMemo(
@@ -71,6 +72,7 @@ export default function HomePage() {
     setCandidates({});
     setSelectedStops({});
     setCandidateError("");
+    setCollectionMessage("");
     try {
       const response = await fetch("/api/route", {
         method: "POST",
@@ -87,9 +89,18 @@ export default function HomePage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ days: routeResult.days, preferences, radiusMiles: 45 }),
         });
-        const suggestionData = await suggestionResponse.json() as { days?: Array<{ dayNumber: number; candidates: OvernightCandidate[] }>; error?: string };
+        const suggestionData = await suggestionResponse.json() as { days?: Array<{ dayNumber: number; candidates: OvernightCandidate[] }>; error?: string; collection?: { collectedAreas: number; cachedAreas: number; skippedAreas: number; requests: number; warning: string | null } };
         if (!suggestionResponse.ok) throw new Error(suggestionData.error ?? "Could not load overnight suggestions.");
         setCandidates(Object.fromEntries((suggestionData.days ?? []).map((day) => [day.dayNumber, day.candidates])));
+        const collection = suggestionData.collection;
+        if (collection) {
+          const parts = [];
+          if (collection.collectedAreas) parts.push(`checked ${collection.collectedAreas} new area${collection.collectedAreas === 1 ? "" : "s"} (${collection.requests} iOverlander requests)`);
+          if (collection.cachedAreas) parts.push(`reused ${collection.cachedAreas} cached area${collection.cachedAreas === 1 ? "" : "s"}`);
+          if (collection.skippedAreas) parts.push(`${collection.skippedAreas} area${collection.skippedAreas === 1 ? "" : "s"} deferred by the request limit`);
+          setCollectionMessage(parts.join(" · ") || "No new iOverlander collection was needed.");
+          if (collection.warning) setCandidateError(collection.warning);
+        }
       } catch (cause) {
         setCandidateError(cause instanceof Error ? cause.message : "Could not load overnight suggestions.");
       }
@@ -176,6 +187,7 @@ export default function HomePage() {
             <div className="map-frame">
               <RouteMap coordinates={route.geometry.coordinates} days={route.days} />
             </div>
+            {collectionMessage && <p className="collection-status">{collectionMessage}</p>}
             <div className="day-list">
               {route.days.map((day) => (
                 <article className="day-card" key={day.dayNumber}>
@@ -188,7 +200,7 @@ export default function HomePage() {
                   {!day.isFinalDay && (
                 <div className="candidate-list">
                   {candidateError ? <p className="candidate-note">{candidateError}</p> : (candidates[day.dayNumber] ?? []).length === 0 ? (
-                    <p className="candidate-note">No imported places found within 45 miles of this day’s estimated endpoint. Import iOverlander places for this area to see options.</p>
+                    <p className="candidate-note">No places found within 45 miles of this day’s estimated endpoint. Collection may have been limited by the per-route request budget or iOverlander availability.</p>
                   ) : (candidates[day.dayNumber] ?? []).map((candidate) => (
                     <div className={"candidate-item " + (selectedStops[day.dayNumber] === candidate.guid ? "candidate-selected" : "")} key={candidate.guid}>
                       <label className="candidate-choice">
