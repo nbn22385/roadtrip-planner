@@ -88,7 +88,7 @@ async function collectArea(
         const body = (await response.text().catch(() => "")).slice(0, 240);
         queue.unshift(current);
         failed = true;
-        failureReason = `iOverlander returned HTTP ${response.status}${response.statusText ? ` ${response.statusText}` : ""}${body ? `: ${body.replace(/\\s+/g, " ")}` : ""}`;
+        failureReason = `iOverlander returned HTTP ${response.status}${response.statusText ? ` ${response.statusText}` : ""}${body ? `: ${body.replace(/\s+/g, " ")}` : ""}`;
         break;
       }
 
