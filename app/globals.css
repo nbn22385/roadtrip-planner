@@ -229,3 +229,10 @@ button,input,select{font:inherit}
 .search-progress-footer .retry-search-button{margin:0}
 .search-complete{font-size:11px;color:#16a36a;font-weight:650}
 @media(max-width:560px){.search-progress-footer{align-items:flex-start;flex-direction:column}.search-progress-footer .retry-search-button{width:100%;justify-content:center}}
+
+
+.current-location-button{display:inline-flex;align-items:center;gap:7px;margin:8px 0 0;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:var(--white);color:var(--green);font-size:10px;font-weight:700;cursor:pointer}
+.current-location-button:hover:not(:disabled){background:#f0f5f0}
+.current-location-button:disabled{opacity:.6;cursor:wait}
+:root[data-theme="dark"] .current-location-button{background:#18211c;border-color:var(--line);color:var(--green)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .current-location-button{background:#18211c;border-color:var(--line);color:var(--green)}}
