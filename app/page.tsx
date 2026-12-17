@@ -52,6 +52,7 @@ export default function HomePage() {
   const [route, setRoute] = useState<RouteResult | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [candidatesLoading, setCandidatesLoading] = useState(false);
   const [candidates, setCandidates] = useState<Record<number, OvernightCandidate[]>>({});
   const [candidateError, setCandidateError] = useState("");
   const [collectionMessage, setCollectionMessage] = useState("");
@@ -76,6 +77,7 @@ export default function HomePage() {
     setSelectedStops({});
     setVisibleCounts({});
     setCandidateError("");
+    setCandidatesLoading(false);
     setCollectionMessage("");
     setCollectionWarning("");
     try {
@@ -88,6 +90,7 @@ export default function HomePage() {
       if (!response.ok) throw new Error(result.error ?? "Could not calculate this route.");
       const routeResult = result as RouteResult;
       setRoute(routeResult);
+      setCandidatesLoading(true);
       try {
         const suggestionResponse = await fetch("/api/places/suggest", {
           method: "POST",
@@ -109,6 +112,8 @@ export default function HomePage() {
         }
       } catch (cause) {
         setCandidateError(cause instanceof Error ? cause.message : "Could not load overnight suggestions.");
+      } finally {
+        setCandidatesLoading(false);
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not calculate this route.");
@@ -201,7 +206,7 @@ export default function HomePage() {
                   </div>
                   {!day.isFinalDay && (
                 <div className="candidate-list">
-                  {candidateError ? <p className="candidate-note">{candidateError}</p> : (candidates[day.dayNumber] ?? []).length === 0 ? (
+                  {candidatesLoading ? <p className="candidate-note">Searching for overnight options…</p> : candidateError ? <p className="candidate-note">{candidateError}</p> : (candidates[day.dayNumber] ?? []).length === 0 ? (
                     <p className="candidate-note">{collectionWarning ? "The overnight-place lookup was incomplete because one or more OpenStreetMap providers failed. Try planning again in a moment; no results does not mean there are no suitable places nearby." : "No matching overnight places were returned within 45 miles of this day’s estimated endpoint. The current OpenStreetMap search has limited coverage, so this does not mean there are no suitable places nearby."}</p>
                   ) : (candidates[day.dayNumber] ?? []).slice(0, visibleCounts[day.dayNumber] ?? 5).map((candidate, index) => (
                     <div className={"candidate-item " + (selectedStops[day.dayNumber] === candidate.guid ? "candidate-selected" : "")} key={candidate.guid}>
