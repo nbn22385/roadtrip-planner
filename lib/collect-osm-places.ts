@@ -3,7 +3,12 @@ import { getDb } from "@/db";
 import { places } from "@/db/schema";
 import { normalizePlaceType } from "@/lib/normalize-place";
 type Element = { type: "node" | "way" | "relation"; id: number; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Record<string, string> };
-const endpoint = process.env.OVERPASS_API_URL ?? "https://overpass-api.de/api/interpreter";
+const endpoints = [
+ process.env.OVERPASS_API_URL,
+ "https://overpass.private.coffee/api/interpreter",
+ "https://ovp.dresel.systems/api-na/interpreter",
+ "https://overpass-api.de/api/interpreter",
+].filter((value, index, all): value is string => Boolean(value) && all.indexOf(value) === index);
 const chainPattern = /cracker barrel|planet fitness|walmart|bass pro|cabela|love.?s|pilot|flying j|ta petro/i;
 const delay = () => new Promise((resolve) => setTimeout(resolve, 1100));
 export async function collectOsmPlaces(db: ReturnType<typeof getDb>, days: Array<{ end: { latitude: number; longitude: number }; isFinalDay: boolean }>, radiusMiles: number, includePaid: boolean) {
@@ -16,9 +21,26 @@ export async function collectOsmPlaces(db: ReturnType<typeof getDb>, days: Array
   const selectors = ["node","way"].flatMap((kind) => filters.map((filter) => kind + "(around:" + radius + "," + lat + "," + lon + ")" + filter + ";"));
   const query = "[out:json][timeout:20];(" + selectors.join("") + ");out center tags;";
   try {
-   const response = await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded","Accept":"application/json","User-Agent":"RoadtripPlanner/0.2 (open source project)"},body:new URLSearchParams({data:query}),cache:"no-store",signal:AbortSignal.timeout(25000)}); requests++;
-   if (!response.ok) { warnings.push("Overpass returned HTTP " + response.status + "."); continue; }
-   const payload = await response.json() as { elements?: Element[] };
+   let payload: { elements?: Element[] } | null = null;
+   const endpointErrors: string[] = [];
+   for (const url of endpoints) {
+    try {
+     const response = await fetch(url,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded","Accept":"application/json","User-Agent":"RoadtripPlanner/0.3 (open source road trip planner)"},body:new URLSearchParams({data:query}),cache:"no-store",signal:AbortSignal.timeout(25000)});
+     requests++;
+     if (!response.ok) {
+      endpointErrors.push(new URL(url).host + " returned HTTP " + response.status);
+      continue;
+     }
+     payload = await response.json() as { elements?: Element[] };
+     break;
+    } catch (error) {
+     endpointErrors.push(new URL(url).host + ": " + (error instanceof Error ? error.message : "request failed"));
+    }
+   }
+   if (!payload) {
+    warnings.push("All Overpass providers failed (" + endpointErrors.join("; ") + ").");
+    continue;
+   }
    const rows = (payload.elements ?? []).flatMap((el) => {
     const tags = el.tags ?? {}, name = tags.name ?? tags.brand ?? tags.operator ?? "", latitude = el.lat ?? el.center?.lat, longitude = el.lon ?? el.center?.lon;
     if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return [];
