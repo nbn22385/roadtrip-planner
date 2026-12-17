@@ -221,11 +221,9 @@ export default function HomePage() {
                         <span className="candidate-main">
                           <strong><span className="candidate-index">{index + 1}</span>{candidate.name}</strong>
                           <small>{candidate.category} · {candidate.distanceMiles} mi from estimated endpoint{candidate.cost ? " · " + candidate.cost : ""}</small>
-                          <small>{candidate.verifiedAt ? "Verified " + new Date(candidate.verifiedAt).toLocaleDateString() : "Verification date unavailable"} · {candidate.amenities.length ? candidate.amenities.join(", ") : "No amenities listed"}</small>
                         </span>
                       </label>
                       <a href={candidate.sourceUrl} target="_blank" rel="noreferrer">OpenStreetMap ↗</a>
-                      {candidate.overnightPermission !== "confirmed" && <span className="permission-note">Overnight permission not confirmed</span>}
                     </div>
                   ))}
                   {(candidates[day.dayNumber] ?? []).length > (visibleCounts[day.dayNumber] ?? 5) && (
