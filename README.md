@@ -64,7 +64,8 @@ The default Photon endpoint is the public Komoot demo service. It is intended fo
 - [ ] Verify collector behavior against the live endpoint
 - [ ] Apply schema to Neon and test persistence
 - [x] Photon location autocomplete with coordinate-based route requests\n- [x] Search imported places near each day's estimated endpoint and rank by preference and distance
-- [ ] Expand place collection to the route corridor and refine candidate ranking using road-network detours
+- [x] Automatically collect and cache bounded areas around daily overnight endpoints
+- [ ] Expand place collection coverage and refine candidate ranking using road-network detours
 - [ ] Persist trips and selected overnight stops
 
 
@@ -72,4 +73,4 @@ The default Photon endpoint is the public Komoot demo service. It is intended fo
 
 After route calculation, the app calls `POST /api/places/suggest` for each non-final day. It searches the imported `places` table within 45 straight-line miles of that day's estimated endpoint, excludes place types set to `exclude`, and ranks the remaining results using the configured preference level and distance. Up to five candidates are shown per day, with source links, verification dates, and amenities when available. Choosing a candidate is currently an in-page selection only; trip persistence and road-network detour calculations are later steps.
 
-This feature only searches records already imported into Neon. It does not automatically collect iOverlander data. Run the bounded collector for the relevant geographic areas and import its results before expecting suggestions. Candidate proximity is measured from the estimated daily endpoint, not along the road network, and a listing does not establish overnight permission.
+When the route is planned, the suggestion endpoint now automatically checks small areas around estimated overnight endpoints before searching Neon. Complete areas are cached in the `collection_areas` table for 14 days and reused by later routes when the cached rectangle fully covers the requested search area. Newly discovered records are normalized and upserted into `places` immediately; the user does not need to run the collector/import endpoints manually. To keep source traffic bounded, each route collects at most three new overnight areas, two viewport requests per area, and six iOverlander requests total. Requests are sequential and spaced by at least 1.1 seconds. Only fully explored areas are marked as cached; partial results are still imported but the area is retried on a later route. Days beyond the collection budget can still show previously imported places. Collection status and deferred areas are reported in the UI. Candidate proximity is measured from the estimated daily endpoint, not along the road network, and a listing does not establish overnight permission. The public endpoint may reject server-side requests because the observed API was inspected in a logged-in browser session; the app does not bypass authentication or access controls. Confirm iOverlander's terms and rate limits before wider use.
