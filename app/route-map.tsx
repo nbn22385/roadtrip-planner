@@ -5,7 +5,14 @@ import L from "leaflet";
 import { useEffect } from "react";
 
 type Day = { dayNumber: number; end: { latitude: number; longitude: number }; driveMinutes: number };
-type Props = { coordinates: [number, number][]; days: Day[] };
+type Candidate = { guid: string; name: string; latitude: number; longitude: number };
+type Props = {
+  coordinates: [number, number][];
+  days: Day[];
+  candidates: Record<number, Candidate[]>;
+  selectedStops: Record<number, string>;
+  onCandidateSelect: (dayNumber: number, guid: string) => void;
+};
 
 function FitRoute({ coordinates }: { coordinates: [number, number][] }) {
   const map = useMap();
@@ -25,7 +32,16 @@ const markerIcon = L.divIcon({
   iconAnchor: [9, 9],
 });
 
-export default function RouteMap({ coordinates, days }: Props) {
+function candidateIcon(number: number, selected: boolean) {
+  return L.divIcon({
+    className: selected ? "candidate-map-marker candidate-map-marker-selected" : "candidate-map-marker",
+    html: String(number),
+    iconSize: selected ? [32, 32] : [26, 26],
+    iconAnchor: selected ? [16, 16] : [13, 13],
+  });
+}
+
+export default function RouteMap({ coordinates, days, candidates, selectedStops, onCandidateSelect }: Props) {
   const line = coordinates.map(([longitude, latitude]) => [latitude, longitude] as [number, number]);
   const center = line[0] ?? [39, -98];
 
@@ -41,6 +57,20 @@ export default function RouteMap({ coordinates, days }: Props) {
           <Tooltip direction="top">Day {day.dayNumber} · {Math.floor(day.driveMinutes / 60)}h {day.driveMinutes % 60}m</Tooltip>
         </Marker>
       ))}
+      {days.filter((day) => !day.isFinalDay).flatMap((day) => (candidates[day.dayNumber] ?? []).map((candidate, index) => {
+        const selected = selectedStops[day.dayNumber] === candidate.guid;
+        return (
+          <Marker
+            key={candidate.guid}
+            position={[candidate.latitude, candidate.longitude]}
+            icon={candidateIcon(index + 1, selected)}
+            eventHandlers={{ click: () => onCandidateSelect(day.dayNumber, candidate.guid) }}
+            zIndexOffset={selected ? 1000 : 100}
+          >
+            <Tooltip direction="top">{candidate.name}{selected ? " · Selected" : ""}</Tooltip>
+          </Marker>
+        );
+      }))}
       <FitRoute coordinates={coordinates} />
     </MapContainer>
   );
