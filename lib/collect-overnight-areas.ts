@@ -1,4 +1,4 @@
-import { and, eq, gte, lte, sql } from "drizzle-orm";
+import { and, gte, lte, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { collectionAreas, places } from "@/db/schema";
 import { normalizePlaceType } from "@/lib/normalize-place";
@@ -165,6 +165,7 @@ export async function collectOvernightAreas(
   )`);
 
   const cutoff = new Date(Date.now() - CACHE_DAYS * 24 * 60 * 60 * 1000);
+  const incompleteRetryCutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
   const targets = days.filter((day) => !day.isFinalDay).map((day) => {
     const latDelta = radiusMiles / 69;
     const lonDelta = radiusMiles / Math.max(20, 69 * Math.cos(day.end.latitude * Math.PI / 180));
@@ -192,7 +193,6 @@ export async function collectOvernightAreas(
 
   for (const target of uniqueTargets) {
     const cached = await db.select().from(collectionAreas).where(and(
-      eq(collectionAreas.complete, true),
       lte(collectionAreas.south, target.bounds.south),
       lte(collectionAreas.west, target.bounds.west),
       gte(collectionAreas.north, target.bounds.north),
