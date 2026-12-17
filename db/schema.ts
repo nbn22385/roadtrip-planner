@@ -27,6 +27,9 @@ export const collectionAreas = pgTable("collection_areas", {
   complete: boolean("complete").notNull().default(false),
   requestCount: integer("request_count").notNull().default(0),
   collectedAt: timestamp("collected_at", { withTimezone: true }).notNull().defaultNow(),
+  pendingBounds: jsonb("pending_bounds").$type<Array<{ south: number; west: number; north: number; east: number; depth: number }>>().notNull().default([]),
+  placesFound: integer("places_found").notNull().default(0),
+  unresolvedClusters: integer("unresolved_clusters").notNull().default(0),
 });
 
 export const trips = pgTable("trips", {
