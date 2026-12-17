@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, MapPin, SlidersHorizontal, TentTree, Route, Clock3, LoaderCircle, Navigation, CalendarDays } from "lucide-react";
-import { DEFAULT_PREFERENCES, PLACE_TYPES, type PreferenceLevel } from "@/lib/preferences";
+import { DEFAULT_PREFERENCES, PLACE_TYPES, type PreferenceLevel } from "@/lib/preferences";\nimport LocationAutocomplete, { type SelectedLocation } from "./location-autocomplete";
 
 const RouteMap = dynamic(() => import("./route-map"), {
   ssr: false,
@@ -106,7 +106,7 @@ export default function HomePage() {
               <strong>{maxHours} hours</strong>
             </div>
             <input className="range" type="range" min="2" max="10" step="0.5" value={maxHours} onChange={(e) => setMaxHours(Number(e.target.value))} aria-label="Maximum driving hours per day" />
-            <button className="primary-button" disabled={!start.trim() || !destination.trim() || loading} onClick={() => void planRoute()}>
+            <button className="primary-button" disabled={!start || !destination || loading} onClick={() => void planRoute()}>
               {loading ? <><LoaderCircle className="spin" size={17} /> Calculating route…</> : <>Plan my route <ArrowRight size={17} /></>}
             </button>
             {error && <p className="error-message" role="alert">{error}</p>}
