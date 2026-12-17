@@ -155,6 +155,24 @@ export async function collectOvernightAreas(
 ) {
   // This table is intentionally initialized lazily so existing deployments need no separate
   // migration step for the collection cache.
+  // Bootstrap the two tables required by overnight discovery. This keeps a fresh
+  // Neon database usable without requiring a separate manual migration step.
+  await db.execute(sql`CREATE TABLE IF NOT EXISTS places (
+    guid text PRIMARY KEY,
+    name text NOT NULL,
+    category text NOT NULL,
+    normalized_type text NOT NULL DEFAULT 'other',
+    latitude real NOT NULL,
+    longitude real NOT NULL,
+    country text,
+    verified_at timestamptz,
+    amenities jsonb NOT NULL DEFAULT '[]'::jsonb,
+    open_status text,
+    overnight_permission text NOT NULL DEFAULT 'unknown',
+    source_payload jsonb NOT NULL DEFAULT '{}'::jsonb,
+    imported_at timestamptz NOT NULL DEFAULT now(),
+    source_updated_at timestamptz
+  )`);
   await db.execute(sql`CREATE TABLE IF NOT EXISTS collection_areas (
     id text PRIMARY KEY,
     south real NOT NULL, west real NOT NULL, north real NOT NULL, east real NOT NULL,
