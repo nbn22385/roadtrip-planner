@@ -5,9 +5,9 @@ import { normalizePlaceType } from "@/lib/normalize-place";
 
 const CATEGORIES = ["Wild Camping", "Informal Campsite"] as const;
 const CACHE_DAYS = 14;
-const MAX_AREAS_PER_ROUTE = 6;
-const MAX_REQUESTS_PER_AREA = 6;
-const MAX_REQUESTS_PER_ROUTE = 36;
+const MAX_AREAS_PER_ROUTE = 3;
+const MAX_REQUESTS_PER_AREA = 2;
+const MAX_REQUESTS_PER_ROUTE = 6;
 const MAX_DEPTH = 2;
 const MIN_SPAN = 0.015;
 const REQUEST_GAP_MS = 1100;
@@ -66,7 +66,7 @@ async function collectArea(db: ReturnType<typeof getDb>, bounds: Bounds) {
     const response = await fetch(viewportUrl(current.bounds), {
       headers: { Accept: "application/json", "User-Agent": "RoadtripPlanner/0.1 (personal trip planning)" },
       cache: "no-store",
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(7000),
     });
     if (!response.ok) {
       failed = true;
@@ -209,6 +209,7 @@ export async function collectOvernightAreas(
       continue;
     }
     try {
+      if (totalRequests > 0) await pause();
       const result = await collectArea(db, target.bounds);
       totalRequests += result.requests;
       collectedAreas += 1;
