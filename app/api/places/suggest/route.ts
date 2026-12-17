@@ -3,9 +3,11 @@ import { and, gte, lte } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { places } from "@/db/schema";
+import { collectOvernightAreas } from "@/lib/collect-overnight-areas";
 import type { PreferenceLevel } from "@/lib/preferences";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 const coordinate = z.object({
   latitude: z.number().min(-90).max(90),
@@ -41,6 +43,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const db = getDb();
+    const collection = await collectOvernightAreas(db, parsed.data.days, parsed.data.radiusMiles);
     const results = await Promise.all(parsed.data.days.map(async (day) => {
       if (day.isFinalDay) return { dayNumber: day.dayNumber, candidates: [] };
       const latDelta = parsed.data.radiusMiles / 69;
@@ -81,7 +84,7 @@ export async function POST(request: NextRequest) {
       }).sort((a, b) => b.score - a.score || a.distanceMiles - b.distanceMiles).slice(0, 5);
       return { dayNumber: day.dayNumber, candidates };
     }));
-    return NextResponse.json({ days: results, radiusMiles: parsed.data.radiusMiles });
+    return NextResponse.json({ days: results, radiusMiles: parsed.data.radiusMiles, collection });
   } catch (error) {
     return NextResponse.json({
       error: "Could not search imported overnight places. Make sure the Neon schema has been migrated and places have been imported.",
