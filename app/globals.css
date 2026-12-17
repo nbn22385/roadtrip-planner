@@ -142,3 +142,51 @@ button,input,select{font:inherit}
 .save-trip-button{width:auto;min-width:112px;height:40px;padding:0 12px;white-space:nowrap;font-size:11px}
 .saved-trip-message{grid-column:1/-1;margin:0!important;color:var(--green)!important}
 @media(max-width:600px){.save-trip-panel{grid-template-columns:1fr}.save-trip-controls{flex-direction:column}.save-trip-controls input{height:40px}.save-trip-button{width:100%}.topbar{gap:8px}.saved-trips-toggle{font-size:10px;padding:7px}}
+
+
+/* Theme palettes. System is the default and follows the device preference. */
+:root{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark;--ink:#e6ece8;--muted:#a0ada5;--line:#34423b;--green:#9bc5a8;--green-dark:#b2d4bc;--cream:#151c19;--white:#202a25;--amber:#d9b36e}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){color-scheme:dark;--ink:#e6ece8;--muted:#a0ada5;--line:#34423b;--green:#9bc5a8;--green-dark:#b2d4bc;--cream:#151c19;--white:#202a25;--amber:#d9b36e}
+}
+:root[data-theme="dark"] body,:root[data-theme="dark"] .app-shell{background:var(--cream);color:var(--ink)}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) body,:root:not([data-theme="light"]) .app-shell{background:var(--cream);color:var(--ink)}
+}
+:root[data-theme="dark"] .topbar,:root[data-theme="dark"] .panel,:root[data-theme="dark"] .route-results,:root[data-theme="dark"] .saved-trips-panel{background:#202a25}
+:root[data-theme="dark"] .field-wrap,:root[data-theme="dark"] .preference-row select,:root[data-theme="dark"] .saved-trips-toggle{background:#18211c;color:var(--ink)}
+:root[data-theme="dark"] .preference-summary,:root[data-theme="dark"] .candidate-item,:root[data-theme="dark"] .collection-status{background:#26332b}
+:root[data-theme="dark"] .type-emoji,:root[data-theme="dark"] .heading-icon{background:#2c3b31;color:var(--green)}
+:root[data-theme="dark"] .candidate-selected,:root[data-theme="dark"] .save-trip-panel,:root[data-theme="dark"] .finalize-panel{background:#26352c;border-color:#49614f}
+:root[data-theme="dark"] .location-suggestions{background:#202a25;border-color:var(--line)}
+:root[data-theme="dark"] .location-suggestions button{color:var(--ink)}
+:root[data-theme="dark"] .location-suggestions button:hover,:root[data-theme="dark"] .location-suggestions button:focus-visible{background:#2c3b31}
+:root[data-theme="dark"] .field-wrap input,:root[data-theme="dark"] .save-trip-controls input{color:var(--ink)}
+:root[data-theme="dark"] .save-trip-controls input{background:#18211c;border-color:var(--line)}
+:root[data-theme="dark"] .preference-footnote{background:#383326;color:#d9c18e}
+:root[data-theme="dark"] .candidate-main strong,:root[data-theme="dark"] .finalize-panel>div>strong{color:var(--ink)}
+:root[data-theme="dark"] .candidate-map-marker{border-color:#202a25}
+:root[data-theme="dark"] .theme-picker{color:var(--ink);background:#18211c;border-color:var(--line)}
+:root[data-theme="dark"] .theme-picker select{color:var(--ink)}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .topbar,:root:not([data-theme="light"]) .panel,:root:not([data-theme="light"]) .route-results,:root:not([data-theme="light"]) .saved-trips-panel{background:#202a25}
+  :root:not([data-theme="light"]) .field-wrap,:root:not([data-theme="light"]) .preference-row select,:root:not([data-theme="light"]) .saved-trips-toggle{background:#18211c;color:var(--ink)}
+  :root:not([data-theme="light"]) .preference-summary,:root:not([data-theme="light"]) .candidate-item,:root:not([data-theme="light"]) .collection-status{background:#26332b}
+  :root:not([data-theme="light"]) .type-emoji,:root:not([data-theme="light"]) .heading-icon{background:#2c3b31;color:var(--green)}
+  :root:not([data-theme="light"]) .candidate-selected,:root:not([data-theme="light"]) .save-trip-panel,:root:not([data-theme="light"]) .finalize-panel{background:#26352c;border-color:#49614f}
+  :root:not([data-theme="light"]) .location-suggestions{background:#202a25;border-color:var(--line)}
+  :root:not([data-theme="light"]) .location-suggestions button{color:var(--ink)}
+  :root:not([data-theme="light"]) .location-suggestions button:hover,:root:not([data-theme="light"]) .location-suggestions button:focus-visible{background:#2c3b31}
+  :root:not([data-theme="light"]) .field-wrap input,:root:not([data-theme="light"]) .save-trip-controls input{color:var(--ink)}
+  :root:not([data-theme="light"]) .save-trip-controls input{background:#18211c;border-color:var(--line)}
+  :root:not([data-theme="light"]) .preference-footnote{background:#383326;color:#d9c18e}
+  :root:not([data-theme="light"]) .candidate-main strong,:root:not([data-theme="light"]) .finalize-panel>div>strong{color:var(--ink)}
+  :root:not([data-theme="light"]) .candidate-map-marker{border-color:#202a25}
+  :root:not([data-theme="light"]) .theme-picker{color:var(--ink);background:#18211c;border-color:var(--line)}
+  :root:not([data-theme="light"]) .theme-picker select{color:var(--ink)}
+}
+.theme-picker{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#fff;color:var(--green)}
+.theme-picker select{border:0;outline:0;background:transparent;color:var(--ink);font-size:11px;font-weight:700;cursor:pointer}
+.topbar{gap:12px}
+@media(max-width:600px){.theme-picker{padding:6px}.theme-picker select{max-width:68px;font-size:10px}}
